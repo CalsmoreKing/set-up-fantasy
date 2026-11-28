@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyStagePilotSubstitutions, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, normalizeStageDriver, normalizeStageResults, priorQualAssignments, teammatePilotsAssignedForSession, newcomerPlayersForStage, PILOTS_2026_ORDER, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage } from '../src/lib/roster.js'
+import { applyStagePilotSubstitutions, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, normalizeStageDriver, normalizeStageResults, priorQualAssignments, teammatePilotsAssignedForSession, newcomerPlayersForStage, qualifyingPilotSlotKey, PILOTS_2026_ORDER, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage } from '../src/lib/roster.js'
 
 test('legacy pilot seeds follow the current profile and deduplicate resolved qualifying corrections', () => {
   assert.deepEqual(USED_PILOTS['Даня'], ['Stroll','Sainz'])
@@ -16,6 +16,16 @@ test('stage-scoped reserve changes replace or deactivate a driver without mutati
   ]
   assert.deepEqual(applyStagePilotSubstitutions(base, changes), ['Reserve'])
   assert.deepEqual(base, ['Driver A','Driver B','Reserve'])
+})
+
+test('qualifying slot identity treats an event reserve as the replaced season-long pilot slot', () => {
+  const changes = [
+    { outgoing_driver:'Ocon', incoming_driver:'Camara', is_active:true, created_at:'2026-11-20' },
+    { outgoing_driver:'Ocon', incoming_driver:'Camara', is_active:true, created_at:'2026-11-28' },
+  ]
+  assert.equal(qualifyingPilotSlotKey('Ocon',changes),'Ocon')
+  assert.equal(qualifyingPilotSlotKey('Camara',changes),'Ocon')
+  assert.equal(qualifyingPilotSlotKey('Bearman',changes),'Bearman')
 })
 
 test('qualifying roulette only blocks duplicate pilots already assigned to a teammate at this GP',()=>{

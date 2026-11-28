@@ -2,14 +2,14 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { PILOTS, calcRaceScore, calcQualAssignmentScore, calcSprintScore, USED_PILOTS, TEAM_META, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, isFinalThreeQualifyingStage } from '../lib/supabase'
 import { supabase } from '../lib/supabase'
-import { normalizeStageDriver, priorQualAssignments, teammatePilotsAssignedForSession } from '../lib/roster'
+import { normalizeStageDriver, qualifyingPilotSlotKey, priorQualAssignments, teammatePilotsAssignedForSession } from '../lib/roster'
 import { calcSprintPickPoints, isOvertakeWinner } from '../lib/scoring'
 
 export default function PlayerCard({
   player, teamColor, sessionType, session, forecast, qualAssign,
   results, flResult, ovResult, isMe, isAdmin, isLocked, isDouble,
   stageKey, stageOrder = 10, allQualAssign, allQualPlayerTeams = {}, onSaveForecast, onSaveQual, onSavePolePick, teamSiblingId,
-  forecastHidden, liveScore, liveRank, formData, driverOptions = PILOTS, pilotSubstitutions = [], qualSlotCount = 1,
+  forecastHidden, liveScore, liveRank, formData, driverOptions = PILOTS, pilotSubstitutions = [], pilotHistoryChanges = [], qualSlotCount = 1,
   editorOnly = false, saveDelay = 600
 }) {
   const teamCode = TEAM_META[player.team]?.code || player.team.slice(0,3).toUpperCase()
@@ -114,18 +114,18 @@ export default function PlayerCard({
 
   // Qual available pilots
   function getAvailable() {
-    const used = new Set(USED_PILOTS[player.name] || [])
-    // Add all previously assigned in other stages
+    const used = new Set((USED_PILOTS[player.name] || []).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
+    // Historic reserves and their replaced starters are one season-long slot.
     Object.values(allQualAssign || {}).forEach(a => {
       if (a.player_id === player.id) {
         for (let index=1; index<=QUALIFYING_PILOT_SLOT_COUNT; index++) {
           const pilot=a[`pilot_${index}`]
-          if (pilot) used.add(pilot)
+          if (pilot) used.add(qualifyingPilotSlotKey(pilot,pilotHistoryChanges))
         }
       }
     })
-    qPilots.forEach(p => { if (p) used.add(p) })
-    return driverOptions.filter(p => !used.has(p))
+    qPilots.forEach(p => { if (p) used.add(qualifyingPilotSlotKey(p,pilotHistoryChanges)) })
+    return driverOptions.filter(p => !used.has(qualifyingPilotSlotKey(p,pilotHistoryChanges)))
   }
 
   async function rollPilot(idx) {
@@ -368,6 +368,7 @@ export default function PlayerCard({
           score={score}
           qPilots={qPilots}
           driverOptions={driverOptions}
+          pilotHistoryChanges={pilotHistoryChanges}
           stageKey={stageKey}
           session={session}
         />,
@@ -400,7 +401,7 @@ function getSprintPts(i, pilot, results) {
   return points > 0 ? points : ''
 }
 
-function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, score, qPilots, driverOptions = PILOTS, stageKey, session }) {
+function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, score, qPilots, driverOptions = PILOTS, pilotHistoryChanges = [], stageKey, session }) {
   const [history, setHistory] = useState(null)
 
   useEffect(() => {
@@ -424,8 +425,9 @@ function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, sco
   if (ttType === 'qual') {
     const usedBase = USED_PILOTS[player.name] || []
     const fromDB = (history || []).flatMap(a => Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>a[`pilot_${index+1}`]).filter(Boolean))
-    const allUsed = [...new Set([...usedBase, ...fromDB])]
-    const available = driverOptions.filter(p => !allUsed.includes(p))
+    const usedKeys = new Set([...usedBase, ...fromDB, ...qPilots].filter(Boolean).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
+    const allUsed = [...usedKeys].map(key => driverOptions.find(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges) === key) || key)
+    const available = driverOptions.filter(p => !usedKeys.has(qualifyingPilotSlotKey(p,pilotHistoryChanges)))
     const loading = history === null
 
     return (

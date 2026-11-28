@@ -3,7 +3,7 @@ import { supabase, IS_PREVIEW_DEPLOYMENT, PILOTS, DOUBLE_STAGES, calcRaceScore, 
 import { useAuth } from '../contexts/AuthContext'
 import PlayerCard, { FormIndicator, loadFormData } from '../components/PlayerCard'
 import DragResults from '../components/DragResults'
-import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, priorQualAssignments, newcomerPlayersForStage } from '../lib/roster'
+import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, priorQualAssignments, qualifyingPilotSlotKey, newcomerPlayersForStage } from '../lib/roster'
 import { calculateNewcomerBonuses } from '../lib/standings'
 import { resultsList } from '../lib/scoring'
 import { rememberPreviewDraft } from '../lib/previewDrafts'
@@ -22,6 +22,7 @@ export default function MainPage() {
   const [qualHistory, setQualHistory] = useState([])
   const [qualifyingSlotPlans, setQualifyingSlotPlans] = useState([])
   const [stagePilotChanges, setStagePilotChanges] = useState([])
+  const [pilotHistoryChanges, setPilotHistoryChanges] = useState([])
   const stagePilotOptions = buildStagePilotPool(stagePilotChanges)
   const [stageKey,  setStageKey]  = useState('')
   const [sessionType, setSessionType] = useState('race')
@@ -40,6 +41,7 @@ export default function MainPage() {
         setQualifyingSlotPlans(data||[])
       })
     }
+    supabase.from('stage_pilot_substitutions').select('*').eq('is_active',true).then(({data})=>setPilotHistoryChanges(data||[]))
   }, [])
 
   useEffect(() => {
@@ -139,14 +141,14 @@ export default function MainPage() {
   ])
   const allQualPlayerTeams=Object.fromEntries(players.map(player=>[player.id,player.team]))
   const qualSlotsByPlayer = Object.fromEntries(players.map(player => {
-    const used = new Set(USED_PILOTS[player.name] || [])
+    const used = new Set((USED_PILOTS[player.name] || []).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
     qualHistory.filter(row => row.player_id === player.id).forEach(row => {
       for (let index=1; index<=QUALIFYING_PILOT_SLOT_COUNT; index++) {
         const pilot=row[`pilot_${index}`]
-        if (pilot) used.add(pilot)
+        if (pilot) used.add(qualifyingPilotSlotKey(pilot,pilotHistoryChanges))
       }
     })
-    const available = stagePilotOptions.filter(pilot => !used.has(pilot)).length
+    const available = stagePilotOptions.filter(pilot => !used.has(qualifyingPilotSlotKey(pilot,pilotHistoryChanges))).length
     const stageOrder=Number(stages.find(stage=>stage.key===stageKey)?.sort_order)
     const savedPlan=qualifyingSlotPlans.find(row=>row.player_id===player.id&&Number(row.stage_order)===stageOrder)
     return [player.id, savedPlan?Number(savedPlan.slot_count)||0:qualifyingSlotsForStage(available,stageOrder)]
@@ -720,6 +722,7 @@ export default function MainPage() {
                         allQualPlayerTeams={allQualPlayerTeams}
                         driverOptions={stagePilotOptions}
                         pilotSubstitutions={stagePilotChanges}
+                        pilotHistoryChanges={pilotHistoryChanges}
                         forecastHidden={!canSeeForecast}
                         onSaveForecast={(preds, fl, ov) => saveForecast(p.id, preds, fl, ov)}
                         onSaveQual={(pilots, positions) => saveQualAssign(p.id, pilots, positions)}

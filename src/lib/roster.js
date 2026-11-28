@@ -97,6 +97,26 @@ export function normalizeStageDriver(driver, changes = []) {
   return current
 }
 
+/** Stable identity of a qualifying driver slot across event-specific substitutions. */
+export function qualifyingPilotSlotKey(driver, changes = []) {
+  if (!driver) return driver
+  const incomingToOutgoing = new Map()
+  const ordered = [...(changes || [])].filter(change => change?.is_active !== false)
+    .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
+  for (const change of ordered) {
+    if (change?.outgoing_driver && change?.incoming_driver && !incomingToOutgoing.has(change.incoming_driver)) {
+      incomingToOutgoing.set(change.incoming_driver, change.outgoing_driver)
+    }
+  }
+  let current = driver
+  for (let pass = 0; pass < ordered.length; pass++) {
+    const previous = incomingToOutgoing.get(current)
+    if (!previous || previous === current) break
+    current = previous
+  }
+  return current
+}
+
 export function normalizeStageResults(results, changes = []) {
   const entries = Array.isArray(results) ? results.map((pilot, index) => [String(index + 1), pilot]) : Object.entries(results || {})
   return Object.fromEntries(entries.map(([position, pilot]) => [position, normalizeStageDriver(pilot, changes)]).filter(([,pilot]) => Boolean(pilot)))

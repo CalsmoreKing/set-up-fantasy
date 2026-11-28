@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase, IS_PREVIEW_DEPLOYMENT, TEAM_META, TEAM_RESERVE_PILOTS_2026, PILOT_TEAM_ROSTER, ACTIVE_PILOTS_2026, USED_PILOTS, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, MAX_QUALIFYING_SLOTS_PER_STAGE, qualifyingPlanForAvailable, qualifyingSlotsForStage, calcRaceScore, calcQualAssignmentScore, calcSprintScore } from '../lib/supabase'
 import PlayerCard from '../components/PlayerCard'
-import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, newcomerPlayersForStage, priorQualAssignments } from '../lib/roster'
+import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, qualifyingPilotSlotKey, newcomerPlayersForStage, priorQualAssignments } from '../lib/roster'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { auditActionLabel, auditActorLabel, auditSummary } from '../lib/audit'
@@ -655,7 +655,8 @@ export default function AdminPage() {
   const firstOpenQualOrder=qualifyingPlanStages.find(stage=>!stage.committed)?.order ?? 26
   const openQualOrders=qualifyingPlanStages.filter(stage=>!stage.committed).map(stage=>stage.order)
   const qualifyingPlanRows = players.map(player => {
-    const used = new Set([...(USED_PILOTS[player.name] || [])].map(name => normalizeStageDriver(name)))
+    const activeHistoryChanges=pilotChanges.filter(change=>change.is_active)
+    const used = new Set([...(USED_PILOTS[player.name] || [])].map(name => qualifyingPilotSlotKey(name,activeHistoryChanges)))
     const stageUsedCounts={}
     qualAssignments.forEach(row => {
       if (row.player_id !== player.id || !Number.isFinite(Number(row.sessions?.stages?.sort_order))) return
@@ -664,7 +665,7 @@ export default function AdminPage() {
       for (let index=1;index<=QUALIFYING_PILOT_SLOT_COUNT;index++) {
         const pilot=row[`pilot_${index}`]
         if (pilot && Number(row[`pred_pos_${index}`]) > 0) {
-          used.add(normalizeStageDriver(pilot))
+          used.add(qualifyingPilotSlotKey(pilot,activeHistoryChanges))
           stageUsedCounts[order]=(stageUsedCounts[order]||0)+1
         }
       }
@@ -1125,7 +1126,7 @@ export default function AdminPage() {
                     flResult={normalizeStageDriver(activeReviewItem.session.fl_pilot||'',activeReviewChanges)}
                     ovResult={String(activeReviewItem.session.ov_pilot||'').split(/[,;|]/).map(value=>normalizeStageDriver(value.trim(),activeReviewChanges)).filter(Boolean).join(', ')}
                     isAdmin isLocked={false} stageKey={activeReviewItem.session.stages?.key} stageOrder={activeReviewStageOrder}
-                    allQualAssign={activeReviewAllQualAssignments} allQualPlayerTeams={activeReviewQualPlayerTeams} driverOptions={activeReviewPilots} pilotSubstitutions={activeReviewChanges}
+                    allQualAssign={activeReviewAllQualAssignments} allQualPlayerTeams={activeReviewQualPlayerTeams} driverOptions={activeReviewPilots} pilotSubstitutions={activeReviewChanges} pilotHistoryChanges={pilotChanges.filter(change=>change.is_active)}
                     forecastHidden={false} qualSlotCount={activeReviewQualSlots} editorOnly saveDelay={0}
                     onSaveForecast={(predictions,fl,ov)=>persistReviewedForecast(activeReviewItem,predictions,fl,ov)}
                     onSaveQual={(pilots,positions)=>persistReviewedQual(activeReviewItem,pilots,positions)}
