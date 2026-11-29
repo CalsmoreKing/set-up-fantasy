@@ -8,35 +8,36 @@ test('legacy pilot seeds follow the current profile and deduplicate resolved qua
   assert.deepEqual(USED_PILOTS['Андріі'], ['Ocon','Piastri','Norris'])
 })
 
-test('qualifying reuse rules start at Barcelona and stop counting legacy seeds from that stage onward', () => {
-  assert.equal(QUALIFYING_REUSE_START_ORDER, 9)
-  assert.deepEqual(qualifyingSeedPilotsForStage('Марго',8), USED_PILOTS['Марго'])
-  assert.deepEqual(qualifyingSeedPilotsForStage('Марго',9), [])
+test('qualifying reuse rules start at Canada and stop counting legacy seeds from that stage onward', () => {
+  assert.equal(QUALIFYING_REUSE_START_ORDER, 7)
+  assert.deepEqual(qualifyingSeedPilotsForStage('Марго',6), USED_PILOTS['Марго'])
+  assert.deepEqual(qualifyingSeedPilotsForStage('Марго',7), [])
   assert.deepEqual(qualifyingSeedPilotsForStage('Марго',24), [])
 })
 
-test('post-Barcelona qualifying history counts only earlier scored assignments from Barcelona onward', () => {
+test('post-Canada qualifying history counts only earlier scored assignments from Canada onward', () => {
   const rows = [
-    {session_id:'pre-barcelona',pilot_1:'Legacy Pilot',pred_pos_1:1,sessions:{stages:{sort_order:8}}},
-    {session_id:'barcelona-unplayed',pilot_1:'Unplayed Pilot',pred_pos_1:null,sessions:{stages:{sort_order:9}}},
-    {session_id:'barcelona-played',pilot_1:'Barcelona Pilot',pred_pos_1:7,sessions:{stages:{sort_order:9}}},
-    {session_id:'current',pilot_1:'Current Pilot',pred_pos_1:1,sessions:{stages:{sort_order:10}}},
+    {session_id:'pre-canada',pilot_1:'Legacy Pilot',pred_pos_1:1,sessions:{stages:{sort_order:6}}},
+    {session_id:'canada-unplayed',pilot_1:'Unplayed Pilot',pred_pos_1:null,sessions:{stages:{sort_order:7}}},
+    {session_id:'canada-played',pilot_1:'Canada Pilot',pred_pos_1:7,sessions:{stages:{sort_order:7}}},
+    {session_id:'monaco-played',pilot_1:'Monaco Pilot',pred_pos_1:8,sessions:{stages:{sort_order:8}}},
+    {session_id:'current',pilot_1:'Current Pilot',pred_pos_1:1,sessions:{stages:{sort_order:9}}},
   ]
-  const history = priorQualAssignments(rows,'current',10)
-  assert.deepEqual(history.map(row=>row.session_id), ['barcelona-played'])
-  assert.equal(history[0].pilot_1,'Barcelona Pilot')
+  const history = priorQualAssignments(rows,'current',9)
+  assert.deepEqual(history.map(row=>row.session_id), ['canada-played','monaco-played'])
+  assert.equal(history[0].pilot_1,'Canada Pilot')
 })
 
-test('shared qualifying inventory counts only positioned picks from Barcelona and resolves the Camara reserve to Ocon',()=>{
+test('shared qualifying inventory counts positioned picks from Canada onward and resolves Camara to Ocon',()=>{
   const changes=[{outgoing_driver:'Ocon',incoming_driver:'Camara',is_active:true,created_at:'2026-11-20'}]
   const assignments=[
-    {player_id:'p1',pilot_1:'Legacy Seed',pred_pos_1:1,sessions:{stages:{sort_order:8,name:'До Барселони'}}},
-    {player_id:'p1',pilot_1:'Ocon',pred_pos_1:12,sessions:{stages:{sort_order:9,name:'Барселона'}}},
+    {player_id:'p1',pilot_1:'Legacy Seed',pred_pos_1:1,sessions:{stages:{sort_order:6,name:'Маямі'}}},
+    {player_id:'p1',pilot_1:'Ocon',pred_pos_1:12,sessions:{stages:{sort_order:7,name:'Канада'}}},
     {player_id:'p1',pilot_1:'Camara',pred_pos_1:15,sessions:{stages:{sort_order:23,name:'Лас-Вегас'}}},
-    {player_id:'p1',pilot_1:'Gasly',pred_pos_1:null,sessions:{stages:{sort_order:24,name:'Катар'}}},
-    {player_id:'p1',pilot_1:'Gasly',pred_pos_1:14,sessions:{stages:{sort_order:24,name:'Катар'}}},
+    {player_id:'p1',pilot_1:'Gasly',pred_pos_1:null,sessions:{stages:{sort_order:8,name:'Монако'}}},
+    {player_id:'p1',pilot_1:'Gasly',pred_pos_1:14,sessions:{stages:{sort_order:9,name:'Каталонія'}}},
     {player_id:'p1',pilot_1:'Norris',pred_pos_1:1,sessions:{stages:{sort_order:25,name:'ОАЕ'}}},
-    {player_id:'p2',pilot_1:'Alonso',pred_pos_1:1,sessions:{stages:{sort_order:10,name:'Австрія'}}},
+    {player_id:'p2',pilot_1:'Alonso',pred_pos_1:1,sessions:{stages:{sort_order:7,name:'Канада'}}},
   ]
   const usage=qualifyingPilotUsage(assignments,'p1','Марго',25,changes)
   assert.deepEqual(usage.usedKeys.sort(),['Gasly','Ocon'])
@@ -44,8 +45,8 @@ test('shared qualifying inventory counts only positioned picks from Barcelona an
   assert.equal(usage.submittedCount,3)
   assert.equal(usage.repeatCount,1)
   assert.deepEqual(usage.usedPilots.map(({pilot,slot,stage})=>({pilot,slot,stage})),[
-    {pilot:'Ocon',slot:'Ocon',stage:'Барселона'},
-    {pilot:'Gasly',slot:'Gasly',stage:'Катар'},
+    {pilot:'Ocon',slot:'Ocon',stage:'Канада'},
+    {pilot:'Gasly',slot:'Gasly',stage:'Каталонія'},
   ])
 })
 

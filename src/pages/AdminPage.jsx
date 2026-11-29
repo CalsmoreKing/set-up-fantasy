@@ -1006,8 +1006,8 @@ export default function AdminPage() {
             <button type="button" className="btn btn-ghost qual-plan-open-forecast" onClick={()=>nav('/?stage=uae&session=qual')}>ВІДКРИТИ ПРОГНОЗ ОАЕ ↗</button>
           </header>
           <div className="qual-plan-rules">
-            <div><b>ЩО ВРАХОВУЄТЬСЯ</b><span>Лише з Барселони й далі; зарахований прогноз із вказаною позицією.</span></div>
-            <div><b>ЩО НЕ ВРАХОВУЄТЬСЯ</b><span>Прогнози до Барселони та призначені пілоти без позиції.</span></div>
+            <div><b>ЩО ВРАХОВУЄТЬСЯ</b><span>Лише з Канади й далі; зарахований прогноз із вказаною позицією.</span></div>
+            <div><b>ЩО НЕ ВРАХОВУЄТЬСЯ</b><span>Кваліфікації до Канади та призначені пілоти без позиції.</span></div>
             <div><b>ПІЛОТНИЙ ПУЛ</b><span>{ACTIVE_PILOTS_2026.length} сезонні слоти; Camara рахується як слот Ocon.</span></div>
           </div>
           <div className="qual-plan-stage-track" aria-label="Статус останніх етапів кваліфікації">
@@ -1019,7 +1019,7 @@ export default function AdminPage() {
             <b>{qualifyingPlanRows.filter(row=>row.repeatCount===0).length}/{qualifyingPlanRows.length} БЕЗ ПОВТОРІВ · {qualifyingPlanRows.filter(row=>row.remaining===0).length}/{qualifyingPlanRows.length} ПЛАНІВ ЗБАЛАНСОВАНО</b>
             <span>Вільний залишок рахується окремо для кожного гравця, не як спільний пул.</span>
           </div>
-          <p className="qual-plan-explainer">«Вільно зараз» — кількість пілотів, які ще не використані в кваліфікації від Барселони. Розкрий ім’я гравця, щоб побачити, які саме прогнози були зараховані. План на останній відкритий етап має дорівнювати всьому його залишку.</p>
+          <p className="qual-plan-explainer">«Вільно зараз» — кількість пілотів, які ще не використані в рулетці кваліфікації від Канади. Розкрий ім’я гравця, щоб побачити, які саме прогнози були зараховані. План на останній відкритий етап має дорівнювати всьому його залишку.</p>
           <div className="admin-plan-table-wrap">
             <table className="admin-plan-table qualifying-edit-table">
               <thead><tr><th>Гравець</th><th>Використано</th><th>Вільно зараз</th>{qualifyingPlanStages.map(stage=><th key={stage.order}>{stage.label}{stage.committed&&<small>зараховано</small>}</th>)}<th>Плануємо</th><th>Залишок</th><th>Дія</th></tr></thead>
@@ -1063,10 +1063,10 @@ export default function AdminPage() {
           <section className="qual-audit-section" aria-labelledby="qual-audit-title">
             <header className="qual-audit-heading">
               <div><div className="admin-plan-kicker">ФАКТИЧНО ОТРИМАНІ ДАНІ</div><h3 id="qual-audit-title">Журнал прогнозів за етапами</h3></div>
-              <p>Лише від Барселони (етап 9). Показані саме збережені пілоти й позиції; жодні відсутні значення не відновлюються автоматично.</p>
+              <p>Лише від Канади (етап 7). Показані саме збережені пілоти й позиції; жодні відсутні значення не відновлюються автоматично.</p>
             </header>
             {!qualifyingAuditSessions.length
-              ? <p className="qual-audit-empty">Немає збережених кваліфікаційних сесій від Барселони для перевірки.</p>
+              ? <p className="qual-audit-empty">Немає збережених кваліфікаційних сесій від Канади для перевірки.</p>
               : qualifyingAuditTeams.map(team=>{
                 const teamRows=qualifyingAuditPlayers.filter(row=>row.player.team===team).sort((a,b)=>a.player.name.localeCompare(b.player.name,'uk'))
                 const teamPilotCount=teamRows.reduce((sum,row)=>sum+row.stageRows.reduce((count,stage)=>count+stage.picks.filter(pick=>pick.pilot&&pick.position).length,0),0)

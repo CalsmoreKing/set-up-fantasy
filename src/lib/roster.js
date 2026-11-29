@@ -49,7 +49,7 @@ export function buildStagePilotPool(changes = []) {
 }
 
 // Imported pilot history from the pre-database seed. Keep this aligned to canonical live player names.
-export const QUALIFYING_REUSE_START_ORDER = 9 // Barcelona: season pilot-reuse rule begins here.
+export const QUALIFYING_REUSE_START_ORDER = 7 // Canada: roulette pilot-reuse rule begins here.
 
 export const USED_PILOTS = {
   'Ярослав':   ['Colapinto','Russell','Antonelli','Ocon'],
@@ -74,8 +74,8 @@ export const USED_PILOTS = {
   'Хексі':     [], // новий гравець — пілоти ще не випадали
 }
 
-// Legacy seed entries belong to pre-Barcelona qualifying rules and must not
-// consume the remaining season pilot pool once the new rule starts.
+// Legacy seed entries belong to pre-Canada qualifying rules and must not
+// consume the remaining season pilot pool once roulette begins.
 export function qualifyingSeedPilotsForStage(playerName, stageOrder) {
   if (Number(stageOrder) >= QUALIFYING_REUSE_START_ORDER) return []
   return USED_PILOTS[playerName] || []
@@ -182,7 +182,7 @@ export function qualifyingPilotUsage(assignments, playerId, playerName, beforeSt
   for(const pilot of qualifyingSeedPilotsForStage(playerName,currentOrder)) {
     const key=qualifyingPilotSlotKey(pilot,changes)
     legacyKeys.add(key)
-    used.set(key,{pilot:key,stage:'До Барселони · старе правило',stageOrder:0,source:'legacy'})
+    used.set(key,{pilot:key,stage:'До Канади · старе правило',stageOrder:0,source:'legacy'})
   }
   let submittedCount=0
   let repeatCount=0
