@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase, IS_PREVIEW_DEPLOYMENT, TEAM_META, TEAM_RESERVE_PILOTS_2026, PILOT_TEAM_ROSTER, ACTIVE_PILOTS_2026, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, MAX_QUALIFYING_SLOTS_PER_STAGE, QUALIFYING_REUSE_START_ORDER, qualifyingPlanForAvailable, qualifyingSlotsForStage, qualifyingSeedPilotsForStage, calcRaceScore, calcQualAssignmentScore, calcSprintScore } from '../lib/supabase'
 import PlayerCard from '../components/PlayerCard'
-import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, qualifyingPilotSlotKey, newcomerPlayersForStage, priorQualAssignments } from '../lib/roster'
+import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, qualifyingPilotSlotKey, qualifyingPilotUsage, newcomerPlayersForStage, priorQualAssignments } from '../lib/roster'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { auditActionLabel, auditActorLabel, auditSummary } from '../lib/audit'
@@ -653,6 +653,7 @@ export default function AdminPage() {
 
   const allTeamOptions = [...Object.keys(TEAM_META), ...customTeams]
   const nextQualOrders = [23,24,25]
+  const activeHistoryChanges=pilotChanges.filter(change=>change.is_active)
   const qualifyingPlanStages = nextQualOrders.map((order,index) => {
     const stage=stages.find(item=>Number(item.sort_order)===order)
     const session=sessions.find(item=>item.type==='qual'&&Number(item.stages?.sort_order)===order)
@@ -661,31 +662,28 @@ export default function AdminPage() {
   const firstOpenQualOrder=qualifyingPlanStages.find(stage=>!stage.committed)?.order ?? 26
   const openQualOrders=qualifyingPlanStages.filter(stage=>!stage.committed).map(stage=>stage.order)
   const qualifyingPlanRows = players.map(player => {
-    const activeHistoryChanges=pilotChanges.filter(change=>change.is_active)
-    const used = new Set(qualifyingSeedPilotsForStage(player.name,firstOpenQualOrder).map(name => qualifyingPilotSlotKey(name,activeHistoryChanges)))
+    const usage=qualifyingPilotUsage(qualAssignments,player.id,player.name,firstOpenQualOrder,activeHistoryChanges)
     const stageUsedCounts={}
     qualAssignments.forEach(row => {
       if (row.player_id !== player.id || !Number.isFinite(Number(row.sessions?.stages?.sort_order))) return
       const order=Number(row.sessions.stages.sort_order)
       if(order<QUALIFYING_REUSE_START_ORDER || order>=firstOpenQualOrder) return
       for (let index=1;index<=QUALIFYING_PILOT_SLOT_COUNT;index++) {
-        const pilot=row[`pilot_${index}`]
-        if (pilot && Number(row[`pred_pos_${index}`]) > 0) {
-          used.add(qualifyingPilotSlotKey(pilot,activeHistoryChanges))
-          stageUsedCounts[order]=(stageUsedCounts[order]||0)+1
-        }
+        if (row[`pilot_${index}`] && Number(row[`pred_pos_${index}`]) > 0) stageUsedCounts[order]=(stageUsedCounts[order]||0)+1
       }
     })
-    const available = Math.max(0, ACTIVE_PILOTS_2026.length - used.size)
+    const available = Math.max(0, ACTIVE_PILOTS_2026.length - usage.usedCount)
     const suggested=qualifyingPlanForAvailable(available,firstOpenQualOrder,MAX_QUALIFYING_SLOTS_PER_STAGE)
-    const saved=Object.fromEntries(qualifyingSlotPlans.filter(row=>row.player_id===player.id).map(row=>[Number(row.stage_order),Number(row.slot_count)||0]))
+    const savedPlayerPlans=qualifyingSlotPlans.filter(row=>row.player_id===player.id)
+    const saved=Object.fromEntries(savedPlayerPlans.map(row=>[Number(row.stage_order),Number(row.slot_count)||0]))
+    const savedStageOrders=savedPlayerPlans.map(row=>Number(row.stage_order))
     const draft=qualifyingPlanDrafts[player.id]||{}
     const plan=Object.fromEntries(qualifyingPlanStages.map(stage=>[
       stage.order,
       stage.committed?(stageUsedCounts[stage.order]||saved[stage.order]||0):Number(draft[stage.order]??saved[stage.order]??suggested[stage.order]??0),
     ]))
     const planned=openQualOrders.reduce((sum,order)=>sum+(plan[order]||0),0)
-    return {player,usedCount:used.size,available,plan,suggested,remaining:available-planned,hasDraft:Boolean(qualifyingPlanDrafts[player.id])}
+    return {player,usedCount:usage.usedCount,usedPilots:usage.usedPilots,submittedCount:usage.submittedCount,repeatCount:usage.repeatCount,available,plan,suggested,savedStageOrders,remaining:available-planned,hasDraft:Boolean(qualifyingPlanDrafts[player.id])}
   })
 
   function setQualifyingPlanValue(playerId,stageOrder,value) {
@@ -963,22 +961,52 @@ export default function AdminPage() {
       {tab === 'qualifying' && (
         <section className="admin-plan-card">
           <header className="admin-plan-heading">
-            <div><div className="admin-plan-kicker">КВАЛІФІКАЦІЙНІ СЛОТИ · СЕЗОННИЙ БАЛАНС</div><h2>Розподіл пілотів на фінальні етапи</h2></div>
+            <div><div className="admin-plan-kicker">ПЕРЕВІРКА ЗАЛИШКУ · КВАЛІФІКАЦІЯ</div><h2>Пілоти на останню кваліфікацію сезону</h2></div>
+            <button type="button" className="btn btn-ghost qual-plan-open-forecast" onClick={()=>nav('/?stage=uae&session=qual')}>ВІДКРИТИ ПРОГНОЗ ОАЕ ↗</button>
           </header>
-          <p className="qual-plan-explainer">«Вільні» — пілоти, яких гравець ще не використав у зарахованих прогнозах. Вкажи, скільки пілотів він отримає на кожну незавершену кваліфікацію. План можна зберегти, коли сума дорівнює всьому залишку; обмеження — 22 пілоти на етап. Для нових гравців система одразу покаже збалансовану пропозицію.</p>
+          <div className="qual-plan-rules">
+            <div><b>ЩО ВРАХОВУЄТЬСЯ</b><span>Лише з Барселони й далі; зарахований прогноз із вказаною позицією.</span></div>
+            <div><b>ЩО НЕ ВРАХОВУЄТЬСЯ</b><span>Прогнози до Барселони та призначені пілоти без позиції.</span></div>
+            <div><b>ПІЛОТНИЙ ПУЛ</b><span>{ACTIVE_PILOTS_2026.length} сезонні слоти; Camara рахується як слот Ocon.</span></div>
+          </div>
+          <div className="qual-plan-stage-track" aria-label="Статус останніх етапів кваліфікації">
+            {qualifyingPlanStages.map(stage=><div key={stage.order} className={`qual-plan-stage-step${stage.committed?' is-complete':' is-open'}`}>
+              <i aria-hidden="true">{stage.committed?'✓':'•'}</i><span>{stage.label}</span><small>{stage.committed?'ЗАРАХОВАНО':'ВІДКРИТО'}</small>
+            </div>)}
+          </div>
+          <div className="qual-plan-audit-status" role="status">
+            <b>{qualifyingPlanRows.filter(row=>row.repeatCount===0).length}/{qualifyingPlanRows.length} БЕЗ ПОВТОРІВ · {qualifyingPlanRows.filter(row=>row.remaining===0).length}/{qualifyingPlanRows.length} ПЛАНІВ ЗБАЛАНСОВАНО</b>
+            <span>Вільний залишок рахується окремо для кожного гравця, не як спільний пул.</span>
+          </div>
+          <p className="qual-plan-explainer">«Вільно зараз» — кількість пілотів, які ще не використані в кваліфікації від Барселони. Розкрий ім’я гравця, щоб побачити, які саме прогнози були зараховані. План на останній відкритий етап має дорівнювати всьому його залишку.</p>
           <div className="admin-plan-table-wrap">
             <table className="admin-plan-table qualifying-edit-table">
               <thead><tr><th>Гравець</th><th>Використано</th><th>Вільно зараз</th>{qualifyingPlanStages.map(stage=><th key={stage.order}>{stage.label}{stage.committed&&<small>зараховано</small>}</th>)}<th>Плануємо</th><th>Залишок</th><th>Дія</th></tr></thead>
-              <tbody>{qualifyingPlanRows.sort((a,b)=>a.player.name.localeCompare(b.player.name,'uk')).map(({player,usedCount,available,plan,suggested,remaining,hasDraft})=>{
+              <tbody>{qualifyingPlanRows.sort((a,b)=>a.player.name.localeCompare(b.player.name,'uk')).map(({player,usedCount,usedPilots,submittedCount,repeatCount,available,plan,suggested,remaining,hasDraft,savedStageOrders})=>{
                 const saving=savingPlanPlayerIds.has(player.id)
                 return <tr key={player.id}>
-                  <td><strong>{player.name}</strong></td>
+                  <td>
+                    <strong>{player.name}</strong>
+                    <details className="qual-used-details">
+                      <summary>Перелік використаних · {usedPilots.length}</summary>
+                      <div className="qual-used-pilot-list">
+                        {usedPilots.map(({pilot,stage,stageOrder})=>{
+                          const slot=qualifyingPilotSlotKey(pilot,activeHistoryChanges)
+                          return <span key={`${slot}-${stageOrder}`}><b>{slot==='Ocon'&&pilot==='Camara'?'Ocon / Camara':slot}</b><small>{stage}</small></span>
+                        })}
+                      </div>
+                      {repeatCount>0&&<small className="qual-used-repeat-note">Знайдено {repeatCount} повторне використання; повтор не віднімає двічі той самий слот.</small>}
+                    </details>
+                  </td>
                   <td>{usedCount} <small>з {ACTIVE_PILOTS_2026.length}</small></td>
                   <td><b className="qual-plan-available">{available}</b></td>
                   {qualifyingPlanStages.map(stage=><td key={stage.order}>
                     {stage.committed
                       ? <span className="qual-plan-locked" title="Кваліфікацію вже зараховано">{plan[stage.order]||0}</span>
-                      : <input className="qual-plan-input" aria-label={`${player.name}, ${stage.label}: кількість пілотів`} type="number" min="0" max={MAX_QUALIFYING_SLOTS_PER_STAGE} step="1" value={plan[stage.order]||0} disabled={saving} onChange={event=>setQualifyingPlanValue(player.id,stage.order,event.target.value)} />}
+                      : <>
+                        <input className="qual-plan-input" aria-label={`${player.name}, ${stage.label}: кількість пілотів`} type="number" min="0" max={MAX_QUALIFYING_SLOTS_PER_STAGE} step="1" value={plan[stage.order]||0} disabled={saving} onChange={event=>setQualifyingPlanValue(player.id,stage.order,event.target.value)} />
+                        <small className="qual-plan-source">{hasDraft&&openQualOrders.includes(stage.order)?'ЧЕРНЕТКА':savedStageOrders.includes(stage.order)?'ЗБЕРЕЖЕНО':'АВТОПЛАН'}</small>
+                      </>}
                   </td>)}
                   <td className="qual-plan-total">{Math.max(0,available-remaining)} / {available}</td>
                   <td className={remaining===0?'plan-complete':remaining>0?'plan-remaining':'plan-overallocated'}>{remaining===0?'0':remaining>0?`+${remaining}`:`−${Math.abs(remaining)}`}</td>

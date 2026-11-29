@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase, IS_PREVIEW_DEPLOYMENT, PILOTS, DOUBLE_STAGES, calcRaceScore, calcQualAssignmentScore, calcSprintScore, TEAM_META, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, qualifyingSlotsForStage, buildQualifyingPilotAssignments, qualifyingSeedPilotsForStage } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import PlayerCard, { FormIndicator, loadFormData } from '../components/PlayerCard'
 import DragResults from '../components/DragResults'
-import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, priorQualAssignments, qualifyingPilotSlotKey, newcomerPlayersForStage } from '../lib/roster'
+import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, priorQualAssignments, qualifyingPilotUsage, newcomerPlayersForStage } from '../lib/roster'
 import { calculateNewcomerBonuses } from '../lib/standings'
 import { resultsList } from '../lib/scoring'
 import { hasDuplicatePredictions } from '../lib/predictionValidation'
@@ -14,6 +15,9 @@ const TEAM_COLORS = Object.fromEntries(Object.entries(TEAM_META).map(([k,v]) => 
 
 export default function MainPage() {
   const { player: me, isAdmin, user } = useAuth()
+  const [searchParams] = useSearchParams()
+  const requestedStageKey=searchParams.get('stage')||''
+  const requestedSessionType=searchParams.get('session')||''
   const [stages,    setStages]    = useState([])
   const [players,   setPlayers]   = useState([])
   const [formData,  setFormData]  = useState({})
@@ -56,8 +60,9 @@ export default function MainPage() {
       setPlayers(playersData)
       const active = stagesData.filter(st => Number(st.sort_order) >= 10 && !st.is_archived)
       const firstOpen = active.find(st => !st.is_locked) || active[0]
-      if (firstOpen) {
-        setStageKey(firstOpen.key)
+      const requestedStage=active.find(st=>st.key===requestedStageKey)
+      if (requestedStage || firstOpen) {
+        setStageKey((requestedStage||firstOpen).key)
       }
       setLoading(false)
       loadFormData(playersData).then(setFormData)
@@ -75,11 +80,13 @@ export default function MainPage() {
         if (data?.length) {
           const map = Object.fromEntries(data.map(session=>[session.type,session]))
           setSessions(map)
-          setSessionType(['race','sprint','qual'].find(type=>map[type]&&!map[type].committed)||'race')
+          const defaultSession=['race','sprint','qual'].find(type=>map[type]&&!map[type].committed)||'race'
+          setSessionType(requestedSessionType&&map[requestedSessionType]?requestedSessionType:defaultSession)
         } else {
           const archiveMap = Object.fromEntries(archiveSessionsForStage(stage.key,stage.id).map(session=>[session.type,session]))
           setSessions(archiveMap)
-          setSessionType(['race','sprint','qual'].find(type=>archiveMap[type])||'race')
+          const defaultSession=['race','sprint','qual'].find(type=>archiveMap[type])||'race'
+          setSessionType(requestedSessionType&&archiveMap[requestedSessionType]?requestedSessionType:defaultSession)
         }
       })
       return
@@ -104,9 +111,9 @@ export default function MainPage() {
         // Fallback order: sprint → qual → race
         const fallback = ['sprint','qual','race'].find(t => map[t] && !map[t].committed) || 'race'
         const preferred = withDeadline.length > 0 ? withDeadline[0][0] : fallback
-        setSessionType(preferred)
+        setSessionType(requestedSessionType&&map[requestedSessionType]?requestedSessionType:preferred)
       })
-  }, [stageKey, stages])
+  }, [stageKey, stages, requestedSessionType])
 
   useEffect(() => {
     const session = sessions[sessionType]
@@ -145,15 +152,10 @@ export default function MainPage() {
   ])
   const allQualPlayerTeams=Object.fromEntries(players.map(player=>[player.id,player.team]))
   const qualSlotsByPlayer = Object.fromEntries(players.map(player => {
-    const used = new Set(qualifyingSeedPilotsForStage(player.name,currentStage?.sort_order).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
-    qualHistory.filter(row => row.player_id === player.id).forEach(row => {
-      for (let index=1; index<=QUALIFYING_PILOT_SLOT_COUNT; index++) {
-        const pilot=row[`pilot_${index}`]
-        if (pilot) used.add(qualifyingPilotSlotKey(pilot,pilotHistoryChanges))
-      }
-    })
+    const stageOrder=Number(currentStage?.sort_order)
+    const usage=qualifyingPilotUsage(qualHistory,player.id,player.name,stageOrder,pilotHistoryChanges)
+    const used = new Set(usage.usedKeys)
     const available = stagePilotOptions.filter(pilot => !used.has(qualifyingPilotSlotKey(pilot,pilotHistoryChanges))).length
-    const stageOrder=Number(stages.find(stage=>stage.key===stageKey)?.sort_order)
     const savedPlan=qualifyingSlotPlans.find(row=>row.player_id===player.id&&Number(row.stage_order)===stageOrder)
     return [player.id, savedPlan?Number(savedPlan.slot_count)||0:qualifyingSlotsForStage(available,stageOrder)]
   }))

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyStagePilotSubstitutions, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, normalizeStageDriver, normalizeStageResults, priorQualAssignments, teammatePilotsAssignedForSession, newcomerPlayersForStage, qualifyingPilotSlotKey, qualifyingSeedPilotsForStage, QUALIFYING_REUSE_START_ORDER, PILOTS_2026_ORDER, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage } from '../src/lib/roster.js'
+import { applyStagePilotSubstitutions, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, normalizeStageDriver, normalizeStageResults, priorQualAssignments, teammatePilotsAssignedForSession, newcomerPlayersForStage, qualifyingPilotSlotKey, qualifyingPilotUsage, qualifyingSeedPilotsForStage, QUALIFYING_REUSE_START_ORDER, PILOTS_2026_ORDER, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage } from '../src/lib/roster.js'
 
 test('legacy pilot seeds follow the current profile and deduplicate resolved qualifying corrections', () => {
   assert.deepEqual(USED_PILOTS['Даня'], ['Stroll','Sainz'])
@@ -25,6 +25,28 @@ test('post-Barcelona qualifying history counts only earlier scored assignments f
   const history = priorQualAssignments(rows,'current',10)
   assert.deepEqual(history.map(row=>row.session_id), ['barcelona-played'])
   assert.equal(history[0].pilot_1,'Barcelona Pilot')
+})
+
+test('shared qualifying inventory counts only positioned picks from Barcelona and resolves the Camara reserve to Ocon',()=>{
+  const changes=[{outgoing_driver:'Ocon',incoming_driver:'Camara',is_active:true,created_at:'2026-11-20'}]
+  const assignments=[
+    {player_id:'p1',pilot_1:'Legacy Seed',pred_pos_1:1,sessions:{stages:{sort_order:8,name:'До Барселони'}}},
+    {player_id:'p1',pilot_1:'Ocon',pred_pos_1:12,sessions:{stages:{sort_order:9,name:'Барселона'}}},
+    {player_id:'p1',pilot_1:'Camara',pred_pos_1:15,sessions:{stages:{sort_order:23,name:'Лас-Вегас'}}},
+    {player_id:'p1',pilot_1:'Gasly',pred_pos_1:null,sessions:{stages:{sort_order:24,name:'Катар'}}},
+    {player_id:'p1',pilot_1:'Gasly',pred_pos_1:14,sessions:{stages:{sort_order:24,name:'Катар'}}},
+    {player_id:'p1',pilot_1:'Norris',pred_pos_1:1,sessions:{stages:{sort_order:25,name:'ОАЕ'}}},
+    {player_id:'p2',pilot_1:'Alonso',pred_pos_1:1,sessions:{stages:{sort_order:10,name:'Австрія'}}},
+  ]
+  const usage=qualifyingPilotUsage(assignments,'p1','Марго',25,changes)
+  assert.deepEqual(usage.usedKeys.sort(),['Gasly','Ocon'])
+  assert.equal(usage.usedCount,2)
+  assert.equal(usage.submittedCount,3)
+  assert.equal(usage.repeatCount,1)
+  assert.deepEqual(usage.usedPilots.map(({pilot,slot,stage})=>({pilot,slot,stage})),[
+    {pilot:'Ocon',slot:'Ocon',stage:'Барселона'},
+    {pilot:'Gasly',slot:'Gasly',stage:'Катар'},
+  ])
 })
 
 test('stage-scoped reserve changes replace or deactivate a driver without mutating the base roster', () => {
@@ -169,6 +191,7 @@ test('catch-up qualifying plans cover Vegas, Qatar, and UAE and use the full rem
   assert.deepEqual(qualifyingPlanForAvailable(14), {23:4,24:5,25:5})
   assert.deepEqual(qualifyingPlanForAvailable(16), {23:5,24:6,25:5})
   assert.deepEqual(qualifyingPlanForAvailable(22), {23:7,24:8,25:7})
+  for(const remaining of [3,4,5,8,11,22]) assert.equal(qualifyingPlanForAvailable(remaining,25)[25],remaining)
   assert.deepEqual({
     Даня:qualifyingPlanForAvailable(16),
     Педрі:qualifyingPlanForAvailable(12),

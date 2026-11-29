@@ -174,6 +174,44 @@ export function priorQualAssignments(assignments, currentSessionId, currentStage
   }))
 }
 
+/** Shared per-player qualifying inventory for the admin plan and forecast editor. */
+export function qualifyingPilotUsage(assignments, playerId, playerName, beforeStageOrder, changes = []) {
+  const currentOrder=Number(beforeStageOrder)
+  const used=new Map()
+  const legacyKeys=new Set()
+  for(const pilot of qualifyingSeedPilotsForStage(playerName,currentOrder)) {
+    const key=qualifyingPilotSlotKey(pilot,changes)
+    legacyKeys.add(key)
+    used.set(key,{pilot:key,stage:'До Барселони · старе правило',stageOrder:0,source:'legacy'})
+  }
+  let submittedCount=0
+  let repeatCount=0
+  for(const row of assignments||[]) {
+    if(row.player_id!==playerId) continue
+    const order=Number(row.sessions?.stages?.sort_order)
+    if(!Number.isFinite(order)||!Number.isFinite(currentOrder)||order>=currentOrder) continue
+    if(currentOrder>=QUALIFYING_REUSE_START_ORDER&&order<QUALIFYING_REUSE_START_ORDER) continue
+    for(const [pilot,position] of qualifyingPilotPairs(row)) {
+      if(!pilot||Number(position)<=0) continue
+      submittedCount++
+      const key=qualifyingPilotSlotKey(pilot,changes)
+      if(used.has(key)) {
+        repeatCount++
+        continue
+      }
+      used.set(key,{pilot,slot:key,stage:row.sessions?.stages?.name||`Етап ${order}`,stageOrder:order,source:'assignment'})
+    }
+  }
+  return {
+    usedCount:used.size,
+    usedKeys:[...used.keys()],
+    submittedCount,
+    repeatCount,
+    usedPilots:[...used.values()].filter(item=>item.source==='assignment').sort((a,b)=>a.stageOrder-b.stageOrder||a.pilot.localeCompare(b.pilot)),
+    legacyKeys:[...legacyKeys],
+  }
+}
+
 // The remaining 2026 qualifying rounds use the regular Vegas slot plus the two double rounds.
 export const FUTURE_QUAL_SLOT_BASE = { 23:1, 24:2, 25:2 }
 
