@@ -136,6 +136,9 @@ export default function MainPage() {
       .then(({data}) => setQualHistory(priorQualAssignments(data, session.id, stageOrder)))
   }, [sessions, sessionType, stages, stageKey])
 
+  const navigationStages = stages.filter(stage => Number(stage.sort_order) < 10 || !stage.is_archived)
+  const currentStage   = stages.find(s => s.key === stageKey)
+
   const allQualAssignments = Object.fromEntries([
     ...qualHistory.map((row,index) => [`history_${index}`, row]),
     ...Object.entries(qualAssign),
@@ -155,8 +158,6 @@ export default function MainPage() {
     return [player.id, savedPlan?Number(savedPlan.slot_count)||0:qualifyingSlotsForStage(available,stageOrder)]
   }))
 
-  const navigationStages = stages.filter(stage => Number(stage.sort_order) < 10 || !stage.is_archived)
-  const currentStage   = stages.find(s => s.key === stageKey)
   const currentSession = sessions[sessionType]
   const currentStageIndex = navigationStages.findIndex(stage => stage.key === stageKey)
   function moveStage(step) {
