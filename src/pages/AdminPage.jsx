@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { supabase, IS_PREVIEW_DEPLOYMENT, TEAM_META, TEAM_RESERVE_PILOTS_2026, PILOT_TEAM_ROSTER, ACTIVE_PILOTS_2026, USED_PILOTS, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, MAX_QUALIFYING_SLOTS_PER_STAGE, qualifyingPlanForAvailable, qualifyingSlotsForStage, calcRaceScore, calcQualAssignmentScore, calcSprintScore } from '../lib/supabase'
+import { supabase, IS_PREVIEW_DEPLOYMENT, TEAM_META, TEAM_RESERVE_PILOTS_2026, PILOT_TEAM_ROSTER, ACTIVE_PILOTS_2026, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, MAX_QUALIFYING_SLOTS_PER_STAGE, QUALIFYING_REUSE_START_ORDER, qualifyingPlanForAvailable, qualifyingSlotsForStage, qualifyingSeedPilotsForStage, calcRaceScore, calcQualAssignmentScore, calcSprintScore } from '../lib/supabase'
 import PlayerCard from '../components/PlayerCard'
 import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, qualifyingPilotSlotKey, newcomerPlayersForStage, priorQualAssignments } from '../lib/roster'
 import { useAuth } from '../contexts/AuthContext'
@@ -662,12 +662,12 @@ export default function AdminPage() {
   const openQualOrders=qualifyingPlanStages.filter(stage=>!stage.committed).map(stage=>stage.order)
   const qualifyingPlanRows = players.map(player => {
     const activeHistoryChanges=pilotChanges.filter(change=>change.is_active)
-    const used = new Set([...(USED_PILOTS[player.name] || [])].map(name => qualifyingPilotSlotKey(name,activeHistoryChanges)))
+    const used = new Set(qualifyingSeedPilotsForStage(player.name,firstOpenQualOrder).map(name => qualifyingPilotSlotKey(name,activeHistoryChanges)))
     const stageUsedCounts={}
     qualAssignments.forEach(row => {
       if (row.player_id !== player.id || !Number.isFinite(Number(row.sessions?.stages?.sort_order))) return
       const order=Number(row.sessions.stages.sort_order)
-      if(order>=firstOpenQualOrder) return
+      if(order<QUALIFYING_REUSE_START_ORDER || order>=firstOpenQualOrder) return
       for (let index=1;index<=QUALIFYING_PILOT_SLOT_COUNT;index++) {
         const pilot=row[`pilot_${index}`]
         if (pilot && Number(row[`pred_pos_${index}`]) > 0) {
@@ -742,7 +742,7 @@ export default function AdminPage() {
   const activeReviewQualHistory=activeReviewItem?priorQualAssignments(qualAssignments,activeReviewItem.session.id,activeReviewStageOrder):[]
   const activeReviewQualPlayerTeams=Object.fromEntries(players.map(player=>[player.id,player.team]))
   const activeReviewAllQualAssignments=Object.fromEntries([...activeReviewQualHistory.map((row,index)=>[`history_${index}`,row]),...qualAssignments.filter(row=>row.session_id===activeReviewItem?.session.id).map(row=>[row.id,row])])
-  const activeReviewQualUsed=new Set(USED_PILOTS[activeReviewPlayer?.name]||[])
+  const activeReviewQualUsed=new Set(qualifyingSeedPilotsForStage(activeReviewPlayer?.name,activeReviewStageOrder))
   activeReviewQualHistory.filter(row=>row.player_id===activeReviewPlayer?.id).forEach(row=>Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>row[`pilot_${index+1}`]).filter(Boolean).forEach(pilot=>activeReviewQualUsed.add(pilot)))
   const activeReviewSavedPlan=qualifyingSlotPlans.find(row=>row.player_id===activeReviewPlayer?.id&&Number(row.stage_order)===activeReviewStageOrder)
   const activeReviewQualSlots=activeReviewItem&&activeReviewPlayer?(activeReviewSavedPlan?Number(activeReviewSavedPlan.slot_count)||0:qualifyingSlotsForStage(activeReviewPilots.filter(pilot=>!activeReviewQualUsed.has(pilot)).length,activeReviewStageOrder)):1

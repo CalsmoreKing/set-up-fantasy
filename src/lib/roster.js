@@ -49,6 +49,8 @@ export function buildStagePilotPool(changes = []) {
 }
 
 // Imported pilot history from the pre-database seed. Keep this aligned to canonical live player names.
+export const QUALIFYING_REUSE_START_ORDER = 9 // Barcelona: season pilot-reuse rule begins here.
+
 export const USED_PILOTS = {
   'Ярослав':   ['Colapinto','Russell','Antonelli','Ocon'],
   'Мія':       ['Bearman','Norris','Hadjar','Stroll'],
@@ -70,6 +72,13 @@ export const USED_PILOTS = {
   'Даня':      ['Stroll','Sainz'], // legacy seed Миколапки; Bortoleto вже врахований в Австрії
   'Педрі':     [], // новий гравець — пілоти ще не випадали
   'Хексі':     [], // новий гравець — пілоти ще не випадали
+}
+
+// Legacy seed entries belong to pre-Barcelona qualifying rules and must not
+// consume the remaining season pilot pool once the new rule starts.
+export function qualifyingSeedPilotsForStage(playerName, stageOrder) {
+  if (Number(stageOrder) >= QUALIFYING_REUSE_START_ORDER) return []
+  return USED_PILOTS[playerName] || []
 }
 
 export function applyStagePilotSubstitutions(baseDrivers, changes) {
@@ -151,8 +160,10 @@ export function priorQualAssignments(assignments, currentSessionId, currentStage
   return (assignments || []).filter(row => {
     if (row.session_id === currentSessionId) return false
     const order = Number(row.sessions?.stages?.sort_order)
-    const isPrior = !Number.isFinite(order) || !Number.isFinite(Number(currentStageOrder)) || order < Number(currentStageOrder)
+    const currentOrder = Number(currentStageOrder)
+    const isPrior = !Number.isFinite(order) || !Number.isFinite(currentOrder) || order < currentOrder
     if (!isPrior) return false
+    if (currentOrder >= QUALIFYING_REUSE_START_ORDER && (!Number.isFinite(order) || order < QUALIFYING_REUSE_START_ORDER)) return false
     return qualifyingPilotPairs(row).some(([pilot, position]) => pilot && Number(position) > 0)
   }).map(row => ({
     ...row,

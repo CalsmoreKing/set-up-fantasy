@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { supabase, IS_PREVIEW_DEPLOYMENT, PILOTS, DOUBLE_STAGES, calcRaceScore, calcQualAssignmentScore, calcSprintScore, TEAM_META, USED_PILOTS, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, qualifyingSlotsForStage, buildQualifyingPilotAssignments } from '../lib/supabase'
+import { supabase, IS_PREVIEW_DEPLOYMENT, PILOTS, DOUBLE_STAGES, calcRaceScore, calcQualAssignmentScore, calcSprintScore, TEAM_META, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, qualifyingSlotsForStage, buildQualifyingPilotAssignments, qualifyingSeedPilotsForStage } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import PlayerCard, { FormIndicator, loadFormData } from '../components/PlayerCard'
 import DragResults from '../components/DragResults'
@@ -142,7 +142,7 @@ export default function MainPage() {
   ])
   const allQualPlayerTeams=Object.fromEntries(players.map(player=>[player.id,player.team]))
   const qualSlotsByPlayer = Object.fromEntries(players.map(player => {
-    const used = new Set((USED_PILOTS[player.name] || []).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
+    const used = new Set(qualifyingSeedPilotsForStage(player.name,currentStage?.sort_order).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
     qualHistory.filter(row => row.player_id === player.id).forEach(row => {
       for (let index=1; index<=QUALIFYING_PILOT_SLOT_COUNT; index++) {
         const pilot=row[`pilot_${index}`]
@@ -750,12 +750,11 @@ export default function MainPage() {
 async function rollAllQual(players, qualAssign, stageKey, sessionId, setQualAssign, pilotPool = PILOTS, stageOrder, slotCounts = {}) {
   if (Number(stageOrder) < 7) { alert('До Канади кваліфікаційний прогноз — лише вибір поула; рулетка починається з Канади.'); return }
   if (!sessionId) { alert('Спочатку оберіть сесію'); return }
-  const { USED_PILOTS } = await import('../lib/supabase')
   const { data: allAssignData } = await supabase
     .from('qual_assignments')
     .select(`session_id,player_id,${QUALIFYING_PILOT_COLUMNS},sessions(stages(sort_order))`)
   const priorAssignments = priorQualAssignments(allAssignData, sessionId, stageOrder)
-  const usedByPlayer = Object.fromEntries(players.map(player => [player.id, new Set(USED_PILOTS[player.name] || [])]))
+  const usedByPlayer = Object.fromEntries(players.map(player => [player.id, new Set(qualifyingSeedPilotsForStage(player.name,stageOrder))]))
   priorAssignments.forEach(row => {
     const used = usedByPlayer[row.player_id]
     if (used) for (let index=1; index<=QUALIFYING_PILOT_SLOT_COUNT; index++) {

@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { PILOTS, calcRaceScore, calcQualAssignmentScore, calcSprintScore, USED_PILOTS, TEAM_META, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, isFinalThreeQualifyingStage } from '../lib/supabase'
+import { PILOTS, calcRaceScore, calcQualAssignmentScore, calcSprintScore, TEAM_META, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, isFinalThreeQualifyingStage, qualifyingSeedPilotsForStage } from '../lib/supabase'
 import { supabase } from '../lib/supabase'
 import { normalizeStageDriver, qualifyingPilotSlotKey, priorQualAssignments, teammatePilotsAssignedForSession } from '../lib/roster'
 import { calcSprintPickPoints, isOvertakeWinner } from '../lib/scoring'
@@ -110,6 +110,15 @@ export default function PlayerCard({
     score = r.total; breakdown = r.breakdown
   }
 
+  // A committed session's saved score is authoritative (manual adjustments can differ
+  // from a raw recalculation of the prediction, e.g. an approved duplicate-pilot penalty).
+  const savedScore = Number(forecast?.score)
+  const hasSavedCommittedScore = Boolean(session?.committed && forecast?.score !== null && forecast?.score !== undefined && Number.isFinite(savedScore))
+  const displayedScore = hasSavedCommittedScore ? savedScore : score
+  const displayedBreakdown = hasSavedCommittedScore && Array.isArray(forecast?.score_breakdown)
+    ? forecast.score_breakdown
+    : breakdown
+
   // Fill count
   // Fill indicator — shows only when PREDICTION is entered, not just pilot assigned
   const sprintSlots = 5
@@ -123,7 +132,7 @@ export default function PlayerCard({
 
   // Qual available pilots
   function getAvailable() {
-    const used = new Set((USED_PILOTS[player.name] || []).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
+    const used = new Set(qualifyingSeedPilotsForStage(player.name,stageOrder).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
     // Historic reserves and their replaced starters are one season-long slot.
     Object.values(allQualAssign || {}).forEach(a => {
       if (a.player_id === player.id) {
@@ -213,7 +222,7 @@ export default function PlayerCard({
           )}
           <span className={`fill-pill${isFull?' full':''}`}>{fillCount}/{fillTotal}</span>
           <FormIndicator playerId={player.id} allFormData={formData} />
-          <span className="live-score">{score}<small>pts</small></span>
+          <span className="live-score">{displayedScore}<small>pts</small></span>
           <span className={`collapse-icon${open?' open':''}`}>▼</span>
         </div>
       </div>}
@@ -373,12 +382,13 @@ export default function PlayerCard({
           player={player}
           sessionType={sessionType}
           ttType={ttType}
-          breakdown={breakdown}
-          score={score}
+          breakdown={displayedBreakdown}
+          score={displayedScore}
           qPilots={qPilots}
           driverOptions={driverOptions}
           pilotHistoryChanges={pilotHistoryChanges}
           stageKey={stageKey}
+          stageOrder={stageOrder}
           session={session}
         />,
         document.body
@@ -410,7 +420,7 @@ function getSprintPts(i, pilot, results) {
   return points > 0 ? points : ''
 }
 
-function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, score, qPilots, driverOptions = PILOTS, pilotHistoryChanges = [], stageKey, session }) {
+function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, score, qPilots, driverOptions = PILOTS, pilotHistoryChanges = [], stageKey, stageOrder, session }) {
   const [history, setHistory] = useState(null)
 
   useEffect(() => {
@@ -432,7 +442,7 @@ function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, sco
   const top  = Math.min(pos.y + 14, window.innerHeight - 400)
 
   if (ttType === 'qual') {
-    const usedBase = USED_PILOTS[player.name] || []
+    const usedBase = qualifyingSeedPilotsForStage(player.name,stageOrder)
     const fromDB = (history || []).flatMap(a => Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>a[`pilot_${index+1}`]).filter(Boolean))
     const usedKeys = new Set([...usedBase, ...fromDB, ...qPilots].filter(Boolean).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
     const allUsed = [...usedKeys].map(key => driverOptions.find(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges) === key) || key)

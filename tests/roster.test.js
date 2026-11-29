@@ -1,11 +1,30 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyStagePilotSubstitutions, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, normalizeStageDriver, normalizeStageResults, priorQualAssignments, teammatePilotsAssignedForSession, newcomerPlayersForStage, qualifyingPilotSlotKey, PILOTS_2026_ORDER, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage } from '../src/lib/roster.js'
+import { applyStagePilotSubstitutions, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, normalizeStageDriver, normalizeStageResults, priorQualAssignments, teammatePilotsAssignedForSession, newcomerPlayersForStage, qualifyingPilotSlotKey, qualifyingSeedPilotsForStage, QUALIFYING_REUSE_START_ORDER, PILOTS_2026_ORDER, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage } from '../src/lib/roster.js'
 
 test('legacy pilot seeds follow the current profile and deduplicate resolved qualifying corrections', () => {
   assert.deepEqual(USED_PILOTS['Даня'], ['Stroll','Sainz'])
   assert.equal(USED_PILOTS['Миколапка'], undefined)
   assert.deepEqual(USED_PILOTS['Андріі'], ['Ocon','Piastri','Norris'])
+})
+
+test('qualifying reuse rules start at Barcelona and stop counting legacy seeds from that stage onward', () => {
+  assert.equal(QUALIFYING_REUSE_START_ORDER, 9)
+  assert.deepEqual(qualifyingSeedPilotsForStage('Марго',8), USED_PILOTS['Марго'])
+  assert.deepEqual(qualifyingSeedPilotsForStage('Марго',9), [])
+  assert.deepEqual(qualifyingSeedPilotsForStage('Марго',24), [])
+})
+
+test('post-Barcelona qualifying history counts only earlier scored assignments from Barcelona onward', () => {
+  const rows = [
+    {session_id:'pre-barcelona',pilot_1:'Legacy Pilot',pred_pos_1:1,sessions:{stages:{sort_order:8}}},
+    {session_id:'barcelona-unplayed',pilot_1:'Unplayed Pilot',pred_pos_1:null,sessions:{stages:{sort_order:9}}},
+    {session_id:'barcelona-played',pilot_1:'Barcelona Pilot',pred_pos_1:7,sessions:{stages:{sort_order:9}}},
+    {session_id:'current',pilot_1:'Current Pilot',pred_pos_1:1,sessions:{stages:{sort_order:10}}},
+  ]
+  const history = priorQualAssignments(rows,'current',10)
+  assert.deepEqual(history.map(row=>row.session_id), ['barcelona-played'])
+  assert.equal(history[0].pilot_1,'Barcelona Pilot')
 })
 
 test('stage-scoped reserve changes replace or deactivate a driver without mutating the base roster', () => {
