@@ -10,6 +10,7 @@ import { mergePreviewDraftRows, readPreviewDrafts } from '../lib/previewDrafts'
 import { calculateNewcomerBonuses } from '../lib/standings'
 import { buildStageExportSheets, downloadStageWorkbook } from '../lib/stageWorkbook'
 import { buildManualReviewQueue, inputForReviewItem, scoreManualReviewItem, loadManualReviewState, saveManualReviewState, manualReviewStepKey, summarizeManualReview } from '../lib/manualReview'
+import { hasDuplicatePredictions } from '../lib/predictionValidation'
 
 export default function AdminPage() {
   const { isAdmin, user, player: adminPlayer } = useAuth()
@@ -130,6 +131,7 @@ export default function AdminPage() {
 
   function persistReviewedForecast(item,predictions,flPick,ovPick) {
     const slots=item.session.type==='sprint'?5:10
+    if(hasDuplicatePredictions(predictions,slots)) { setMsg('Один пілот не може займати кілька позицій прогнозу.'); return }
     const input={
       predictions:Object.fromEntries(Array.from({length:slots},(_,index)=>[index+1,predictions[index]||''])),
       fl_pick:flPick||'',
@@ -225,6 +227,10 @@ export default function AdminPage() {
     const item=queue[reviewIndex]
     const currentInput=reviewInputRef.current || reviewInput
     if(!item || (!item.missed&&!currentInput)) return
+    if(!item.missed && (item.session.type==='race'||item.session.type==='sprint') && hasDuplicatePredictions(currentInput.predictions,item.session.type==='sprint'?5:10)) {
+      setMsg('Не можна підтвердити прогноз із повтором одного пілота в кількох позиціях.')
+      return
+    }
     const key=reviewStepKey(item)
     const stepState=manualAudit[key]||{}
     if(item.missed&&!stepState.absenceConfirmed) { setMsg('Підтверди відсутність, щоб зарахувати цей крок як 0 балів.');return }

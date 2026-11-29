@@ -6,6 +6,7 @@ import DragResults from '../components/DragResults'
 import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, priorQualAssignments, qualifyingPilotSlotKey, newcomerPlayersForStage } from '../lib/roster'
 import { calculateNewcomerBonuses } from '../lib/standings'
 import { resultsList } from '../lib/scoring'
+import { hasDuplicatePredictions } from '../lib/predictionValidation'
 import { rememberPreviewDraft } from '../lib/previewDrafts'
 import { archiveSessionsForStage, archiveForecastsForSession, archiveQualifyingForSession, ARCHIVE_PREVIEW } from '../lib/archivePreview'
 
@@ -232,6 +233,8 @@ export default function MainPage() {
 
   async function saveForecast(playerId, preds, fl, ov) {
     if (!currentSession || currentSession.archive_preview) { setCommitMsg('Архівний preview доступний лише для читання, доки його не відновлено в Supabase.'); return }
+    const slots = currentSession.type === 'sprint' ? 5 : 10
+    if (hasDuplicatePredictions(preds, slots)) { setCommitMsg('⚠ Один пілот не може бути вибраний для кількох позицій прогнозу.'); return }
     const predsObj = {}
     preds.forEach((p, i) => { if (p) predsObj[i+1] = p })
     if (IS_PREVIEW_DEPLOYMENT) {

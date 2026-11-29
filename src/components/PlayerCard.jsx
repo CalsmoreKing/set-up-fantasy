@@ -4,6 +4,7 @@ import { PILOTS, calcRaceScore, calcQualAssignmentScore, calcSprintScore, USED_P
 import { supabase } from '../lib/supabase'
 import { normalizeStageDriver, qualifyingPilotSlotKey, priorQualAssignments, teammatePilotsAssignedForSession } from '../lib/roster'
 import { calcSprintPickPoints, isOvertakeWinner } from '../lib/scoring'
+import { hasDuplicatePredictions } from '../lib/predictionValidation'
 
 export default function PlayerCard({
   player, teamColor, sessionType, session, forecast, qualAssign,
@@ -74,8 +75,16 @@ export default function PlayerCard({
   const canEditQualPilot = !session?.archive_preview && isAdmin
 
   function setP(i, v) {
-    const n = [...preds]; n[i] = v; setPreds(n)
+    const n = [...preds]; n[i] = v
+    const slots = sessionType === 'sprint' ? 5 : 10
+    if (hasDuplicatePredictions(n, slots)) return
+    setPreds(n)
     schedSave(n, fl, ov)
+  }
+
+  function forecastPilotOptions(index, slots) {
+    const alreadyUsed = new Set(preds.filter((pilot, position) => position !== index && position < slots && pilot))
+    return pilotOptions.filter(pilot => !pilot || pilot === preds[index] || !alreadyUsed.has(pilot))
   }
 
   // Scoring
@@ -236,7 +245,7 @@ export default function PlayerCard({
                     disabled={!canEdit}
                     onChange={e => setP(i, e.target.value)}
                   >
-                    {pilotOptions.map(p => <option key={p} value={p}>{p||'—'}</option>)}
+                    {forecastPilotOptions(i, 10).map(p => <option key={p} value={p}>{p||'—'}</option>)}
                   </select>
                   <span className="pts-badge">{getPts(i, preds[i], results, 'race', stageOrder)}</span>
                 </div>
@@ -344,7 +353,7 @@ export default function PlayerCard({
                 <div className="input-row" key={i}>
                   <span className="pos-label">{i+1}</span>
                   <select className="pilot-select" value={preds[i]} disabled={!canEdit} onChange={e=>setP(i,e.target.value)}>
-                    {pilotOptions.map(p=><option key={p} value={p}>{p||'—'}</option>)}
+                    {forecastPilotOptions(i, sprintSlots).map(p=><option key={p} value={p}>{p||'—'}</option>)}
                   </select>
                   <span className="pts-badge">{getSprintPts(i, preds[i], results, stageOrder)}</span>
                 </div>

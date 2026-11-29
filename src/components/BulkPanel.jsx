@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { parseBulkText, resolvePlayerName, resolvePilot } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { findDuplicatePredictions } from '../lib/predictionValidation'
 
 export default function BulkPanel({ open, onClose, standalone }) {
   const { user, player: actorPlayer } = useAuth()
@@ -77,11 +78,23 @@ export default function BulkPanel({ open, onClose, standalone }) {
     // ── SPRINT: "Гравець\n1-ANT 2-RUS 3-HAM 4-PIA 5-NOR" ──
     // ── RACE:   стандартний bulk формат ──
     const { results, warnings: w } = parseBulkText(text, players)
+    const slots = importType === 'sprint' ? 5 : 10
+    for (const row of results) {
+      for (const duplicate of findDuplicatePredictions(row.preds, slots)) {
+        w.push({ type:'duplicate_prediction', player:row.player.name, ok:false, message:`${row.player.name}: ${duplicate.pilot} вибраний повторно (P${duplicate.position}); імпорт заблоковано.` })
+      }
+    }
     setParsed(results); setWarnings(w); setStatus('preview')
   }
 
   async function applyFn() {
     if (!sessionId) { setStatus('error'); return }
+    const slots = importType === 'sprint' ? 5 : 10
+    if (importType !== 'qual' && parsed?.some(row => findDuplicatePredictions(row.preds, slots).length)) {
+      setWarnings(previous => [...previous, { type:'duplicate_prediction', ok:false, message:'Імпорт не застосовано: в одному або кількох прогнозах повторено пілота.' }])
+      setStatus('error')
+      return
+    }
     setBusy(true)
     const selectedSession = sessions.find(session => session.id === sessionId)
     if (Number(selectedSession?.stages?.sort_order)<10) { setStatus('error'); setBusy(false); return }
