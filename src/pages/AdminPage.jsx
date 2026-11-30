@@ -1076,6 +1076,23 @@ export default function AdminPage() {
                   <div className="qual-audit-player-list">
                     {teamRows.map(({player,stageRows,missedCount,anomalyCount})=>{
                       const submittedCount=stageRows.filter(row=>row.assignment).length
+                      const pilotHistory=new Map()
+                      PILOT_TEAM_ROSTER.forEach(({team,drivers})=>[
+                        ...drivers,
+                        ...(TEAM_RESERVE_PILOTS_2026[team]||[]),
+                      ].forEach(pilot=>pilotHistory.set(pilot,{pilot,team,events:[]})))
+                      const teamForPilot=pilot=>PILOT_TEAM_ROSTER.find(row=>row.drivers.includes(pilot)||
+                        (TEAM_RESERVE_PILOTS_2026[row.team]||[]).includes(pilot))?.team||'Інші'
+                      stageRows.forEach(({session,picks})=>picks.forEach(pick=>{
+                        if(!pick.pilot) return
+                        if(!pilotHistory.has(pick.pilot)) pilotHistory.set(pick.pilot,{pilot:pick.pilot,team:teamForPilot(pick.pilot),events:[]})
+                        pilotHistory.get(pick.pilot).events.push({
+                          key:`${session.id}-${pick.slot}`,
+                          label:`${session.stages?.flag||''} ${session.stages?.name||'Етап'}${pick.position?` P${pick.position}`:' · без позиції'}`.trim(),
+                        })
+                      }))
+                      const pilotHistoryTeams=PILOT_TEAM_ROSTER.map(row=>row.team)
+                      if([...pilotHistory.values()].some(row=>!pilotHistoryTeams.includes(row.team))) pilotHistoryTeams.push('Інші')
                       return <details className="qual-audit-player" key={player.id}>
                         <summary>
                           <strong>{player.name}</strong>
@@ -1083,6 +1100,24 @@ export default function AdminPage() {
                           <span className={missedCount?'qual-audit-warning':''}>{missedCount} пропусків</span>
                           <span className={anomalyCount?'qual-audit-warning':'qual-audit-ok'}>{anomalyCount} аномалій</span>
                         </summary>
+                        <section className="qual-audit-pilot-history" aria-label={`Використані пілоти гравця ${player.name}`}>
+                          <header><b>ПІЛОТИ ЗА КОМАНДАМИ</b><span>Показано збережені піки від Канади; порожній список означає, що пілота ще не брали.</span></header>
+                          <div className="qual-audit-pilot-teams">
+                            {pilotHistoryTeams.map(team=>{
+                              const drivers=[...pilotHistory.values()].filter(row=>row.team===team)
+                              if(!drivers.length) return null
+                              return <section className="qual-audit-pilot-team" key={team}>
+                                <h5>{team}</h5>
+                                <ul>{drivers.map(({pilot,events})=><li className={events.length?'is-used':'is-unused'} key={pilot}>
+                                  <b>{pilot}</b>
+                                  <div>{events.length
+                                    ? events.map(event=><span key={event.key}>{event.label}</span>)
+                                    : <i>Ще не використовувався</i>}</div>
+                                </li>)}</ul>
+                              </section>
+                            })}
+                          </div>
+                        </section>
                         <div className="qual-audit-stage-grid">
                           {stageRows.map(({session,assignment,picks,issues})=>{
                             const isMissed=!assignment

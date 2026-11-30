@@ -972,6 +972,19 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .qual-audit-player>summary span{color:var(--muted);font-size:9px;white-space:nowrap}
 .qual-audit-warning{color:#ff817c!important}
 .qual-audit-ok{color:var(--green)!important}
+.qual-audit-pilot-history{padding:0 10px 12px}
+.qual-audit-pilot-history>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 11px;background:#171717;border:1px solid #292929;border-bottom:0}
+.qual-audit-pilot-history>header b{color:#eee;font:700 9px 'Orbitron',sans-serif;letter-spacing:.45px}
+.qual-audit-pilot-history>header span{color:var(--muted);font-size:9px;text-align:right}
+.qual-audit-pilot-teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:6px;padding:7px;background:#090909;border:1px solid #292929}
+.qual-audit-pilot-team{min-width:0;border:1px solid #252525;background:#101010}
+.qual-audit-pilot-team h5{margin:0;padding:7px 8px;color:#ffaaa6;background:#191919;border-bottom:1px solid #292929;font:700 9px 'Orbitron',sans-serif;letter-spacing:.35px}
+.qual-audit-pilot-team ul{display:grid;gap:1px;margin:0;padding:0;list-style:none}
+.qual-audit-pilot-team li{display:grid;grid-template-columns:minmax(70px,.8fr) minmax(0,1.4fr);align-items:start;gap:6px;padding:6px 7px;border-top:1px solid #202020}
+.qual-audit-pilot-team li>b{color:#e7e7e7;font-size:10px}
+.qual-audit-pilot-team li>div{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+.qual-audit-pilot-team li>div span{padding:2px 4px;background:#1d2420;border:1px solid #304334;border-radius:2px;color:#c1e3c7;font-size:8px;line-height:1.35}
+.qual-audit-pilot-team li>div i{color:#777;font-size:8px;font-style:normal;line-height:1.4}
 .qual-audit-stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;padding:0 10px 10px}
 .qual-audit-stage{min-width:0;padding:10px;background:#080808;border:1px solid #292929;border-radius:2px}
 .qual-audit-stage.has-issues{border-color:rgba(255,129,124,.38)}
