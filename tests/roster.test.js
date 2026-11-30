@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyStagePilotSubstitutions, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, normalizeStageDriver, normalizeStageResults, priorQualAssignments, teammatePilotsAssignedForSession, newcomerPlayersForStage, qualifyingPilotSlotKey, qualifyingPilotUsage, qualifyingSeedPilotsForStage, QUALIFYING_REUSE_START_ORDER, PILOTS_2026_ORDER, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage } from '../src/lib/roster.js'
+import { applyStagePilotSubstitutions, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, normalizeStageDriver, normalizeStageResults, priorQualAssignments, teammatePilotsAssignedForSession, newcomerPlayersForStage, qualifyingPilotSlotKey, qualifyingPilotUsage, qualifyingSeedPilotsForStage, qualifyingDisplaySlotCount, QUALIFYING_REUSE_START_ORDER, PILOTS_2026_ORDER, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage } from '../src/lib/roster.js'
 
 test('legacy pilot seeds follow the current profile and deduplicate resolved qualifying corrections', () => {
   assert.deepEqual(USED_PILOTS['Даня'], ['Stroll','Sainz'])
@@ -48,6 +48,20 @@ test('shared qualifying inventory counts positioned picks from Canada onward and
     {pilot:'Ocon',slot:'Ocon',stage:'Канада'},
     {pilot:'Gasly',slot:'Gasly',stage:'Каталонія'},
   ])
+})
+
+test('historical qualifying cards display every saved pilot even when the computed plan has fewer slots', () => {
+  assert.equal(qualifyingDisplaySlotCount(1,{
+    pilot_1:'Leclerc',pred_pos_1:5,
+    pilot_2:'Pérez',pred_pos_2:20,
+  }),2)
+  assert.equal(qualifyingDisplaySlotCount(1,{
+    pilot_1:'Leclerc',pred_pos_1:5,
+    pilot_3:'Pérez',pred_pos_3:20,
+  }),3)
+  assert.equal(qualifyingDisplaySlotCount(2,{
+    pilot_1:'Leclerc',pred_pos_1:5,
+  }),2)
 })
 
 test('stage-scoped reserve changes replace or deactivate a driver without mutating the base roster', () => {

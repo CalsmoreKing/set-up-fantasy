@@ -146,6 +146,18 @@ export function qualifyingPilotPairs(assignment) {
   ])
 }
 
+/** Never hide saved qualifying picks just because a historical stage has no saved slot plan. */
+export function qualifyingDisplaySlotCount(plannedCount, assignment) {
+  const planned=Math.max(0,Math.min(QUALIFYING_PILOT_SLOT_COUNT,Number(plannedCount)||0))
+  let saved=0
+  for(let index=1;index<=QUALIFYING_PILOT_SLOT_COUNT;index++) {
+    const pilot=String(assignment?.[`pilot_${index}`]||'').trim()
+    const position=assignment?.[`pred_pos_${index}`]
+    if(pilot||(position!==null&&position!==undefined&&position!=='')) saved=index
+  }
+  return Math.max(planned,saved)
+}
+
 export function teammatePilotsAssignedForSession(assignments,playerId,team,playerTeams,sessionId) {
   const taken=new Set()
   if(!sessionId||!team) return taken

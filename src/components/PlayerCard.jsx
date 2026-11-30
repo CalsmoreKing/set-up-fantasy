@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { PILOTS, calcRaceScore, calcQualAssignmentScore, calcSprintScore, TEAM_META, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, isFinalThreeQualifyingStage, qualifyingSeedPilotsForStage } from '../lib/supabase'
+import { PILOTS, calcRaceScore, calcQualAssignmentScore, calcSprintScore, TEAM_META, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, isFinalThreeQualifyingStage, qualifyingSeedPilotsForStage, qualifyingDisplaySlotCount } from '../lib/supabase'
 import { supabase } from '../lib/supabase'
 import { normalizeStageDriver, qualifyingPilotSlotKey, priorQualAssignments, teammatePilotsAssignedForSession } from '../lib/roster'
 import { calcSprintPickPoints, isOvertakeWinner } from '../lib/scoring'
@@ -15,7 +15,7 @@ export default function PlayerCard({
 }) {
   const teamCode = TEAM_META[player.team]?.code || player.team.slice(0,3).toUpperCase()
   const pilotOptions = ['', ...driverOptions]
-  const slotCount = Math.max(0, Math.min(QUALIFYING_PILOT_SLOT_COUNT, Number(qualSlotCount) || 0))
+  const slotCount = qualifyingDisplaySlotCount(qualSlotCount,qualAssign)
   const sameTeamTakenQualPilots=teammatePilotsAssignedForSession(allQualAssign,player.id,player.team,allQualPlayerTeams,session?.id)
   const allowRepeatedQualPilots=isFinalThreeQualifyingStage(stageOrder)
   const [open, setOpen]   = useState(editorOnly)
