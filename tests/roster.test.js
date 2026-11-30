@@ -84,6 +84,16 @@ test('qualifying slot identity treats an event reserve as the replaced season-lo
   assert.equal(qualifyingPilotSlotKey('Bearman',changes),'Bearman')
 })
 
+test('Ocon and Camara are one permanent per-player roulette slot in both directions',()=>{
+  assert.equal(qualifyingPilotSlotKey('Ocon'),'Ocon')
+  assert.equal(qualifyingPilotSlotKey('Camara'),'Ocon')
+  const player={id:'p1'}
+  const blockedCamara=buildQualifyingPilotAssignments([player],{p1:new Set(['Ocon'])},{p1:1},['Camara'],25,()=>0)
+  const blockedOcon=buildQualifyingPilotAssignments([player],{p1:new Set(['Camara'])},{p1:1},['Ocon'],25,()=>0)
+  assert.deepEqual(blockedCamara.assigned.p1,[''])
+  assert.deepEqual(blockedOcon.assigned.p1,[''])
+})
+
 test('qualifying roulette only blocks duplicate pilots already assigned to a teammate at this GP',()=>{
   const assignments={
     teammate:{player_id:'teammate',session_id:'gp',pilot_1:'Driver A',pilot_2:'Driver B',pilot_4:'Driver G',pilot_6:'Driver I'},

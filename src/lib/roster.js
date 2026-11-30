@@ -109,7 +109,9 @@ export function normalizeStageDriver(driver, changes = []) {
 /** Stable identity of a qualifying driver slot across event-specific substitutions. */
 export function qualifyingPilotSlotKey(driver, changes = []) {
   if (!driver) return driver
-  const incomingToOutgoing = new Map()
+  // Camara and Ocon are the same season-long Haas roulette slot even when
+  // no active stage-substitution row exists (or the replacement row was cleared).
+  const incomingToOutgoing = new Map([['Camara','Ocon']])
   const ordered = [...(changes || [])].filter(change => change?.is_active !== false)
     .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
   for (const change of ordered) {
@@ -118,7 +120,9 @@ export function qualifyingPilotSlotKey(driver, changes = []) {
     }
   }
   let current = driver
-  for (let pass = 0; pass < ordered.length; pass++) {
+  const seen = new Set()
+  while (!seen.has(current)) {
+    seen.add(current)
     const previous = incomingToOutgoing.get(current)
     if (!previous || previous === current) break
     current = previous
@@ -238,10 +242,11 @@ export function isFinalThreeQualifyingStage(stageOrder) {
  * Before the final three rounds, each slot also prefers unique pilots across
  * players; in rounds 23–25 that cross-player restriction is removed.
  */
-export function buildQualifyingPilotAssignments(players, usedByPlayer, slotCounts, pilotPool, stageOrder, random = Math.random) {
+export function buildQualifyingPilotAssignments(players, usedByPlayer, slotCounts, pilotPool, stageOrder, random = Math.random, changes = []) {
+  const pilotKey = pilot => qualifyingPilotSlotKey(pilot,changes)
   const usedByPlayerNext = Object.fromEntries((players || []).map(player => [
     player.id,
-    new Set(usedByPlayer?.[player.id] || []),
+    new Set([...(usedByPlayer?.[player.id] || [])].map(pilotKey)),
   ]))
   const assigned = Object.fromEntries((players || []).map(player => [player.id, []]))
   const maxSlots = Math.min(QUALIFYING_PILOT_SLOT_COUNT, Math.max(0, ...(players || []).map(player => Number(slotCounts?.[player.id]) || 0)))
@@ -254,17 +259,18 @@ export function buildQualifyingPilotAssignments(players, usedByPlayer, slotCount
     const usedThisSlot = new Set()
     for (const player of candidates) {
       const already = usedByPlayerNext[player.id]
-      const available = (pilotPool || []).filter(pilot => !already.has(pilot)
-        && (allowCrossPlayerRepeats || !usedThisSlot.has(pilot)))
+      const available = (pilotPool || []).filter(pilot => !already.has(pilotKey(pilot))
+        && (allowCrossPlayerRepeats || !usedThisSlot.has(pilotKey(pilot))))
       const fallback = allowCrossPlayerRepeats
         ? []
-        : (pilotPool || []).filter(pilot => !already.has(pilot))
+        : (pilotPool || []).filter(pilot => !already.has(pilotKey(pilot)))
       const pool = available.length ? available : fallback
       const pilot = pool.length ? pool[Math.floor(random() * pool.length)] : ''
       assigned[player.id][slotIndex] = pilot
       if (pilot) {
-        already.add(pilot)
-        usedThisSlot.add(pilot)
+        const key=pilotKey(pilot)
+        already.add(key)
+        usedThisSlot.add(key)
       }
     }
   }

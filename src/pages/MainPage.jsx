@@ -640,7 +640,7 @@ export default function MainPage() {
                 : sessionType==='sprint' ? 'ПРОГНОЗИ — СПРИНТ' : 'ПРОГНОЗИ — ГОНКА'}
             </div>
             {isAdmin && sessionType==='qual' && Number(currentStage?.sort_order)>=7 && (
-              <button className="roulette-btn all" onClick={() => rollAllQual(players, qualAssign, stageKey, currentSession?.id, setQualAssign, stagePilotOptions, currentStage?.sort_order, qualSlotsByPlayer)}>
+              <button className="roulette-btn all" onClick={() => rollAllQual(players, qualAssign, stageKey, currentSession?.id, setQualAssign, stagePilotOptions, currentStage?.sort_order, qualSlotsByPlayer, pilotHistoryChanges)}>
                 🎲 РАНДОМАЙЗЕР ВСІМ
               </button>
             )}
@@ -750,7 +750,7 @@ export default function MainPage() {
   )
 }
 
-async function rollAllQual(players, qualAssign, stageKey, sessionId, setQualAssign, pilotPool = PILOTS, stageOrder, slotCounts = {}) {
+async function rollAllQual(players, qualAssign, stageKey, sessionId, setQualAssign, pilotPool = PILOTS, stageOrder, slotCounts = {}, pilotHistoryChanges = []) {
   if (Number(stageOrder) < 7) { alert('До Канади кваліфікаційний прогноз — лише вибір поула; рулетка починається з Канади.'); return }
   if (!sessionId) { alert('Спочатку оберіть сесію'); return }
   const { data: allAssignData } = await supabase
@@ -765,7 +765,7 @@ async function rollAllQual(players, qualAssign, stageKey, sessionId, setQualAssi
       if (pilot) used.add(pilot)
     }
   })
-  const { assigned } = buildQualifyingPilotAssignments(players, usedByPlayer, slotCounts, pilotPool, stageOrder)
+  const { assigned } = buildQualifyingPilotAssignments(players, usedByPlayer, slotCounts, pilotPool, stageOrder, Math.random, pilotHistoryChanges)
   const updates = players.map(player => {
     const pilots = assigned[player.id] || []
     const planned = Math.max(0,Math.min(QUALIFYING_PILOT_SLOT_COUNT,Number(slotCounts[player.id])||0))
