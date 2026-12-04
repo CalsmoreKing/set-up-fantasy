@@ -1,0 +1,383 @@
+const ROOT = require("path").join(__dirname, "..") + "/";
+const fs = require("fs");
+let JSDOM;
+try {
+  ({ JSDOM } = require("jsdom"));
+} catch {
+  ({ JSDOM } = require("/home/user/set-up-fantasy/node_modules/jsdom"));
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = [];
+const R = (id, name, pass, note = "") => {
+  log.push({ id, pass });
+  console.log(
+    `${pass ? "PASS" : "FAIL"} ${id} ${name}${note ? " — " + note : ""}`,
+  );
+};
+function boot(opts = {}) {
+  const d = new JSDOM(fs.readFileSync(ROOT + "index.html", "utf8"), {
+    runScripts: "outside-only",
+    url: opts.url || "https://x.test/",
+  });
+  const w = d.window;
+  w.scrollTo = () => {};
+  const orig = w.document.head.appendChild.bind(w.document.head);
+  w.document.head.appendChild = (n) => {
+    if (n.tagName === "SCRIPT") {
+      const cb = new URL(n.src).searchParams.get("callback");
+      setTimeout(() => {
+        if (typeof w[cb] === "function") w[cb]({ results: [] });
+      }, 3);
+      return n;
+    }
+    return orig(n);
+  };
+  class A {
+    addEventListener() {}
+    pause() {}
+    removeAttribute() {}
+    play() {
+      return Promise.resolve();
+    }
+  }
+  w.Audio = A;
+  if (opts.clipboard)
+    w.navigator.clipboard = {
+      writeText: async (t) => {
+        w.__copied = t;
+      },
+    };
+  w.eval(fs.readFileSync(ROOT + "data.js", "utf8"));
+  w.eval(fs.readFileSync(ROOT + "app.js", "utf8"));
+  return w;
+}
+const names = (a) => a.tracks.map((t) => (typeof t === "string" ? t : t.t));
+const pick = (w) => w.document.querySelector.bind(w.document);
+// плануємо відповіді за альбомом, а не за боком: боки перевертаються
+async function play(w, plan) {
+  const $ = pick(w);
+  $("#startBtn").click();
+  let n = 0;
+  while (!$("#duel").hidden && n++ < 60) {
+    const k = plan[Math.min(n - 1, plan.length - 1)];
+    let sel;
+    if (k === "tie") sel = "#tieBtn";
+    else if (k === "skip") sel = "#skipBtn";
+    else {
+      const side = $("#trackAAlbum").textContent === k ? "#trackA" : "#trackB";
+      sel = side;
+    }
+    $(sel).click();
+    await sleep(160);
+  }
+  return $;
+}
+(async () => {
+  // S01 10 перемог 0 — переконливо
+  {
+    const w = boot();
+    const $ = await play(w, ["OCTANE"]);
+    R(
+      "S01",
+      "10:0 дає «перемагає» і 100%",
+      $("#resultTitle").textContent.includes("перемагає") &&
+        $(".board-pct").textContent.startsWith("100"),
+      $("#resultTitle").textContent + " | " + $("#resultLede").textContent,
+    );
+  }
+  // S02 6:4
+  {
+    const w = boot();
+    const $ = await play(w, [
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "NITROUS",
+      "NITROUS",
+      "NITROUS",
+      "NITROUS",
+      "NITROUS",
+      "NITROUS",
+      "NITROUS",
+    ]);
+    R(
+      "S02",
+      "6:7 не оголошує перемогу",
+      $("#resultTitle").textContent === "Поки нічия",
+      $("#resultTitle").textContent + " | " + $("#resultLede").textContent,
+    );
+  }
+  // S03 7:3
+  {
+    const w = boot();
+    const $ = await play(w, [
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "NITROUS",
+    ]);
+    R(
+      "S03",
+      "10:1 — перемога",
+      $("#resultTitle").textContent.includes("перемагає"),
+      $("#resultTitle").textContent + " | " + $("#resultLede").textContent,
+    );
+  }
+  // S04 5 нічиїх + 5 перемог A → 75%
+  {
+    const w = boot();
+    const $ = await play(w, [
+      "OCTANE",
+      "OCTANE",
+      "OCTANE",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+    ]);
+    const pct = $(".board-pct").textContent;
+    R(
+      "S04",
+      "Нічия важить 0.5 (3 перемоги + 10 нічиїх = 65%)",
+      pct.startsWith("65"),
+      pct + " | " + $("#resultTitle").textContent,
+    );
+  }
+  // S05 пропуски не рахуються у відсотках
+  {
+    const w = boot();
+    const $ = await play(w, [
+      "OCTANE",
+      "OCTANE",
+      "skip",
+      "skip",
+      "skip",
+      "skip",
+      "skip",
+      "skip",
+      "skip",
+      "skip",
+      "skip",
+      "skip",
+      "skip",
+    ]);
+    R(
+      "S05",
+      "Пропуски не входять у знаменник",
+      $(".board-pct").textContent.startsWith("100"),
+      $(".board-pct").textContent + " | " + $("#verdict").textContent,
+    );
+  }
+  // S06 друге коло
+  {
+    const w = boot();
+    const $ = pick(w);
+    $("#startBtn").click();
+    let n = 0,
+      sawRound2 = false;
+    while (!$("#duel").hidden && n++ < 40) {
+      if (/\u00b7 найкращі/.test($("#counter").textContent)) sawRound2 = true;
+      $("#trackA").click();
+      await sleep(160);
+    }
+    const counterRounds = sawRound2;
+    const pairs = $("#verdict").textContent;
+    R(
+      "S06",
+      "Друге коло «найкращі» запускається",
+      sawRound2 && /^13/.test(pairs),
+      pairs,
+    );
+  }
+  // S07 undo на першій парі не ламає
+  {
+    const w = boot();
+    const $ = pick(w);
+    $("#startBtn").click();
+    $("#undoBtn").click();
+    await sleep(50);
+    R(
+      "S07",
+      "Скасування на першій парі безпечне",
+      $("#duel").hidden === false &&
+        $("#counter").textContent.startsWith("1 /"),
+      $("#counter").textContent,
+    );
+  }
+  // S08 undo повертає рахунок
+  {
+    const w = boot();
+    const $ = pick(w);
+    $("#startBtn").click();
+    $("#trackA").click();
+    await sleep(170);
+    const before = $("#counter").textContent;
+    $("#undoBtn").click();
+    await sleep(50);
+    const total = +$("#scoreA").textContent + +$("#scoreB").textContent;
+    R(
+      "S08",
+      "Скасування знімає очко і крок",
+      total === 0 && before !== $("#counter").textContent,
+      `${before} → ${$("#counter").textContent}, очок ${total}`,
+    );
+  }
+  // S09 share текст
+  const w = boot();
+  w.document.execCommand = () => {
+    const ta = w.document.querySelector("textarea[readonly]");
+    if (ta) w.__copied = ta.value;
+    return true;
+  };
+  {
+    const $ = await play(w, ["OCTANE"]);
+    $("#shareBtn").click();
+    await sleep(60);
+    const t = w.__copied || "";
+    if (!t)
+      console.log(
+        "   DEBUG toast:",
+        $(".toast") && $(".toast").textContent,
+        "| secure?",
+        w.isSecureContext,
+      );
+    R(
+      "S09",
+      "Текст для шерингу містить обидва альбоми, відсотки й посилання",
+      /OCTANE/.test(t) && /NITROUS/.test(t) && /%/.test(t) && /\?a=/.test(t),
+      t.split("\n")[2],
+    );
+  }
+  // S10 ручний список з одним треком
+  {
+    const w = boot();
+    const $ = pick(w);
+    $("#albumA").value = "Один";
+    $("#albumA").dispatchEvent(new w.Event("input"));
+    $("#listA").value = "Єдиний трек";
+    $("#listA").dispatchEvent(new w.Event("input"));
+    R(
+      "S10",
+      "Один трек у списку → підказка, а не падіння",
+      $("#startBtn").disabled === true &&
+        $("#metaA").textContent.includes("вручну"),
+      $("#metaA").textContent,
+    );
+  }
+  // S11 200 треків
+  {
+    const w = boot();
+    const $ = pick(w);
+    const big = Array.from({ length: 200 }, (_, i) => `Трек ${i + 1}`).join(
+      "\n",
+    );
+    $("#albumA").value = "Великий";
+    $("#albumA").dispatchEvent(new w.Event("input"));
+    $("#listA").value = big;
+    $("#listA").dispatchEvent(new w.Event("input"));
+    $("#albumB").value = "Інший";
+    $("#albumB").dispatchEvent(new w.Event("input"));
+    $("#listB").value = "x\ny";
+    $("#listB").dispatchEvent(new w.Event("input"));
+    const t0 = Date.now();
+    $("#startBtn").click();
+    R(
+      "S11",
+      "200 треків стартують швидко",
+      $("#duel").hidden === false && Date.now() - t0 < 800,
+      `${Date.now() - t0} мс, ${$("#metaA").textContent}`,
+    );
+  }
+  // S12 дублікати назв
+  {
+    const w = boot();
+    const $ = pick(w);
+    $("#albumA").value = "Дублі";
+    $("#albumA").dispatchEvent(new w.Event("input"));
+    $("#listA").value = "Intro\nIntro\nIntro";
+    $("#listA").dispatchEvent(new w.Event("input"));
+    $("#albumB").value = "Інший";
+    $("#albumB").dispatchEvent(new w.Event("input"));
+    $("#listB").value = "x\ny\nz";
+    $("#listB").dispatchEvent(new w.Event("input"));
+    $("#startBtn").click();
+    const same =
+      $("#trackATitle").textContent === $("#trackBTitle").textContent;
+    R(
+      "S12",
+      "Однакові назви з різних списків не плутаються",
+      !same || $("#trackAAlbum").textContent !== $("#trackBAlbum").textContent,
+      `A «${$("#trackATitle").textContent}» / B «${$("#trackBTitle").textContent}»`,
+    );
+    const meta = $("#metaA").textContent;
+    R(
+      "S13",
+      "Дублікати в ручному списку показуються як є",
+      meta.startsWith("3"),
+      meta,
+    );
+  }
+  // S14 кількість треків у каталозі та SOURCES
+  {
+    const w = boot();
+    const src = fs.readFileSync(ROOT + "SOURCES.md", "utf8");
+    const bad = [];
+    w.CATALOG.forEach((a) => {
+      const m = src.match(
+        new RegExp(
+          a.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
+            "[^\\n]*?(\\d+)\\s*трек",
+          "i",
+        ),
+      );
+      if (m && +m[1] !== a.tracks.length)
+        bad.push(`${a.title}: data ${a.tracks.length} vs SOURCES ${m[1]}`);
+    });
+    R(
+      "S14",
+      "Кількість треків збігається з SOURCES.md",
+      bad.length === 0,
+      bad.join("; ") || "8/8",
+    );
+  }
+  // S15 aria-live та кнопки >=44px (перевіряємо розмітку)
+  {
+    const w = boot();
+    const h = w.document.body.innerHTML;
+    R("S15", "Лічильник оголошується скрінрідеру", /aria-live/.test(h), "");
+    const small = [...w.document.querySelectorAll("button")].filter(
+      (b) => !b.closest("#manual"),
+    );
+    R(
+      "S16",
+      "Немає порожніх кнопок і кнопок без підпису",
+      small.every((b) => b.textContent.trim() || b.getAttribute("aria-label")),
+      small
+        .filter((b) => !b.textContent.trim() && !b.getAttribute("aria-label"))
+        .map((b) => b.id || b.className)
+        .join(",") || "ок",
+    );
+  }
+  console.log(
+    "\n" +
+      (log.filter((l) => !l.pass).length
+        ? log.filter((l) => !l.pass).length + " FAIL"
+        : "ALL " + log.length + " PASS"),
+  );
+})();

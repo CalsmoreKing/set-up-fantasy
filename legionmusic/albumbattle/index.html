@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0b0b0c"
+      media="(prefers-color-scheme: dark)"
+    />
+    <title>Дуель: який альбом кращий</title>
+    <meta
+      name="description"
+      content="Обери переможця в кожній парі треків двох альбомів і побач, який справді сильніший."
+    />
+    <link
+      rel="icon"
+      href="assets/favicon-32.png"
+      sizes="32x32"
+      type="image/png"
+    />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="./" aria-label="Дуель, на початок">
+        <span class="mark" aria-hidden="true"></span>
+        <span>Дуель</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#how">Як це працює</a>
+        <a class="btn btn-ghost" href="#start">Почати</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" id="start">
+        <h1>Який альбом кращий?</h1>
+
+        <datalist id="albumOptions"></datalist>
+
+        <div class="picker">
+          <div class="card">
+            <div class="cover">
+              <img id="coverA" alt="" hidden />
+            </div>
+            <label class="field">
+              <input
+                id="albumA"
+                type="text"
+                autocomplete="off"
+                placeholder="Перший альбом"
+                aria-label="Перший альбом"
+                list="albumOptions"
+              />
+            </label>
+            <div class="meta" id="metaA" aria-live="polite"></div>
+          </div>
+
+          <div class="versus" aria-hidden="true">проти</div>
+
+          <div class="card">
+            <div class="cover">
+              <img id="coverB" alt="" hidden />
+            </div>
+            <label class="field">
+              <input
+                id="albumB"
+                type="text"
+                autocomplete="off"
+                placeholder="Другий альбом"
+                aria-label="Другий альбом"
+                list="albumOptions"
+              />
+            </label>
+            <div class="meta" id="metaB" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-primary" id="startBtn" disabled>
+            Почати дуель
+          </button>
+          <button
+            class="btn btn-plain"
+            id="swapBtn"
+            title="Поміняти альбоми місцями"
+          >
+            Поміняти
+          </button>
+        </div>
+        <p class="hint" id="startHint">
+          Два альбоми з каталогу або свої списки треків.
+        </p>
+      </section>
+
+      <section class="duel" id="duel" hidden>
+        <div class="duel-head">
+          <div class="score-line">
+            <div class="score-side">
+              <span class="side-label" id="duelNameA">A</span>
+              <span class="score" id="scoreA">0</span>
+            </div>
+            <div
+              class="progress"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              id="progress"
+            >
+              <span class="progress-fill" id="progressFill"></span>
+            </div>
+            <div class="score-side right">
+              <span class="side-label" id="duelNameB">B</span>
+              <span class="score" id="scoreB">0</span>
+            </div>
+          </div>
+          <p class="counter" id="counter" aria-live="polite">1 / 10</p>
+        </div>
+
+        <div class="pair">
+          <div class="track-wrap">
+            <button class="track" id="trackA" data-pick="a">
+              <img class="track-cover" id="coverTrackA" alt="" hidden />
+              <span class="track-body">
+                <span class="track-no" id="trackANo">01</span>
+                <span class="track-title" id="trackATitle">—</span>
+                <span class="track-feat" id="trackAFeat" hidden></span>
+                <span class="track-album" id="trackAAlbum">—</span>
+              </span>
+            </button>
+            <button
+              class="preview"
+              id="previewA"
+              type="button"
+              aria-label="Послухати уривок"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="i-play" d="M8 5.5v13l10-6.5z" />
+                <path class="i-pause" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="track-wrap">
+            <button class="track" id="trackB" data-pick="b">
+              <img class="track-cover" id="coverTrackB" alt="" hidden />
+              <span class="track-body">
+                <span class="track-no" id="trackBNo">01</span>
+                <span class="track-title" id="trackBTitle">—</span>
+                <span class="track-feat" id="trackBFeat" hidden></span>
+                <span class="track-album" id="trackBAlbum">—</span>
+              </span>
+            </button>
+            <button
+              class="preview"
+              id="previewB"
+              type="button"
+              aria-label="Послухати уривок"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="i-play" d="M8 5.5v13l10-6.5z" />
+                <path class="i-pause" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="duel-actions">
+          <button class="btn btn-plain" id="tieBtn">Нічия</button>
+          <button class="btn btn-plain" id="skipBtn">Далі</button>
+          <button class="btn btn-plain" id="undoBtn" disabled>Назад</button>
+          <span class="keys" aria-hidden="true"
+            >← → вибір · , нічия · Backspace назад</span
+          >
+        </div>
+      </section>
+
+      <section class="result" id="result" hidden>
+        <h2 id="resultTitle" aria-live="polite">—</h2>
+        <p class="lede" id="resultLede">—</p>
+
+        <div class="bars" id="bars"></div>
+
+        <p class="verdict" id="verdict"></p>
+
+        <div class="row">
+          <button class="btn btn-primary" id="shareBtn">
+            Скопіювати результат
+          </button>
+          <button class="btn btn-plain" id="backBtn">Назад</button>
+          <button class="btn btn-plain" id="againBtn">Ще раз</button>
+        </div>
+
+        <details class="fineprint">
+          <summary>Усі пари</summary>
+          <div id="pairLog" class="pair-log"></div>
+        </details>
+      </section>
+
+      <section class="how" id="how">
+        <h2>Як працює тест</h2>
+        <ol class="steps">
+          <li>
+            <h3>Пари, а не бали</h3>
+            <p>
+              У кожній парі один трек з одного альбому і один з іншого. Обираєш
+              той, що ближче.
+            </p>
+          </li>
+          <li>
+            <h3>Різна кількість треків</h3>
+            <p>
+              У межах кола треки не повторюються, тому 18 пісень не мають
+              переваги перед 12.
+            </p>
+          </li>
+          <li>
+            <h3>Сторони міняються</h3>
+            <p>
+              Ліва колонка не виграє за звичкою: боки випадкові, порядок
+              перемішаний.
+            </p>
+          </li>
+          <li>
+            <h3>Перевірка на випадковість</h3>
+            <p>
+              Наприкінці видно, як часто такий перевіс трапляється при
+              випадковому виборі.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="manual" id="manual">
+        <h2>Свої треки</h2>
+        <p class="lede">
+          Немає альбому в каталозі? Встав треки, по одному в рядку. Свій список
+          має пріоритет над каталогом, тож так можна взяти делюкс.
+        </p>
+        <div class="manual-grid">
+          <label class="field">
+            <span>Перший альбом</span>
+            <textarea id="listA" rows="6" spellcheck="false"></textarea>
+          </label>
+          <label class="field">
+            <span>Другий альбом</span>
+            <textarea id="listB" rows="6" spellcheck="false"></textarea>
+          </label>
+        </div>
+        <p class="hint">Рядки з «1.» на початку теж зійдуть.</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span class="mark small" aria-hidden="true"></span>
+      <span>Дуель</span>
+    </footer>
+
+    <noscript><p class="hint">Для тесту потрібен JavaScript.</p></noscript>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1002 @@
+/* Дуель — мінімальна сторінка порівняння альбомів */
+
+:root {
+  --bg: #ffffff;
+  --bg-soft: #fafaf9;
+  --fg: #111113;
+  --fg-soft: #6b7280;
+  --fg-faint: #6f7480; /* контраст 4.6:1 на білому — AA для дрібного тексту */
+  --line: rgba(17, 17, 19, 0.1);
+  --line-strong: rgba(17, 17, 19, 0.22);
+  --accent: #7c1014;
+  --accent-soft: #fdf3f3;
+  --shadow: 0 1px 2px rgba(17, 17, 19, 0.04), 0 8px 24px rgba(17, 17, 19, 0.05);
+  --shadow-lift:
+    0 2px 4px rgba(17, 17, 19, 0.05), 0 18px 40px rgba(17, 17, 19, 0.09);
+  --radius: 22px;
+  --radius-lg: 26px;
+  --radius-sm: 14px;
+  --maxw: 980px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0b0c;
+    --bg-soft: #121214;
+    --fg: #f5f5f7;
+    --fg-soft: #a1a1aa;
+    --fg-faint: #9095a0; /* 4.6:1 на #0b0b0c */
+    --line: rgba(255, 255, 255, 0.12);
+    --line-strong: rgba(255, 255, 255, 0.28);
+    --accent: #f0dfa0;
+    --accent-soft: #1a1810;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow-lift:
+      0 2px 6px rgba(0, 0, 0, 0.55), 0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter,
+    "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.028em;
+  font-weight: 640;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+/* ── Навігація ─────────────────────────────── */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px clamp(20px, 5vw, 40px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+.mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: inline-block;
+  background-image: url("assets/eye-light.jpg");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  border-radius: 7px;
+}
+
+.mark.small {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mark {
+    background-image: url("assets/eye-dark.jpg");
+  }
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 26px);
+  font-size: 15px;
+  color: var(--fg-soft);
+}
+
+.nav-links a {
+  text-decoration: none;
+}
+.nav-links a:hover {
+  color: var(--fg);
+}
+
+/* ── Кнопки ────────────────────────────────── */
+
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 11px 22px;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease);
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:focus-visible,
+.track:focus-visible,
+.preview:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+  padding: 12px 26px;
+  font-size: 16px;
+}
+.btn-primary:hover {
+  opacity: 0.86;
+}
+.btn-primary:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.btn-plain {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--fg);
+}
+.btn-plain:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-soft);
+}
+
+.btn-ghost {
+  border-color: var(--line);
+  padding: 8px 16px;
+  font-size: 14.5px;
+}
+.btn-ghost:hover {
+  border-color: var(--line-strong);
+}
+
+/* ── Секції ────────────────────────────────── */
+
+main > section {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 84px) clamp(20px, 5vw, 40px);
+}
+
+h1 {
+  font-size: clamp(36px, 6.4vw, 64px);
+  line-height: 1.03;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(26px, 3.4vw, 36px);
+  line-height: 1.1;
+}
+h3 {
+  font-size: 16.5px;
+  letter-spacing: -0.01em;
+}
+
+.lede {
+  margin-top: 16px;
+  max-width: 58ch;
+  color: var(--fg-soft);
+  font-size: clamp(16px, 1.5vw, 18.5px);
+  line-height: 1.55;
+}
+
+.hero {
+  text-align: center;
+  padding-top: clamp(32px, 6vw, 64px);
+}
+
+/* ── Пікер ─────────────────────────────────── */
+
+.picker {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: clamp(12px, 2vw, 24px);
+  margin-top: clamp(32px, 4.5vw, 48px);
+  text-align: left;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
+}
+
+.card:focus-within {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lift);
+}
+
+.cover {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--fg) 6%, transparent),
+      transparent
+    ),
+    var(--bg-soft);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.versus {
+  align-self: center;
+  color: var(--fg-faint);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.field {
+  display: block;
+}
+
+.field > span {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  margin-bottom: 8px;
+}
+
+input[type="text"],
+textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 17px;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0 10px;
+  border-radius: 0;
+  transition: border-color 0.2s var(--ease);
+  resize: vertical;
+}
+
+textarea {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+input[type="text"]:hover,
+textarea:hover {
+  border-color: var(--line-strong);
+}
+
+input[type="text"]:focus,
+textarea:focus {
+  border-color: var(--fg);
+  outline: none;
+}
+
+input::placeholder {
+  color: var(--fg-faint);
+}
+
+.meta {
+  font-size: 13.5px;
+  color: var(--fg-soft);
+  font-variant-numeric: tabular-nums;
+  min-height: 20px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.hint {
+  margin-top: 14px;
+  font-size: 13.5px;
+  color: var(--fg-faint);
+  text-align: center;
+}
+
+/* ── Дуель ─────────────────────────────────── */
+
+.duel {
+  padding-top: clamp(28px, 4vw, 44px) !important;
+}
+
+.duel-head {
+  margin-bottom: clamp(20px, 3.5vw, 36px);
+}
+
+.score-line {
+  display: grid;
+  grid-template-columns: minmax(92px, 1fr) minmax(100px, 2fr) minmax(92px, 1fr);
+  align-items: center;
+  gap: clamp(12px, 2vw, 24px);
+}
+
+.score-side {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  min-width: 0;
+}
+.score-side.right {
+  justify-content: flex-end;
+}
+
+.side-label {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--fg-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score {
+  font-size: 20px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  min-width: 1ch;
+}
+
+.progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.35s var(--ease);
+}
+
+.counter {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(10px, 1.8vw, 18px);
+}
+
+.track-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.track {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px 14px 20px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.24s var(--ease),
+    box-shadow 0.24s var(--ease),
+    border-color 0.24s var(--ease),
+    background-color 0.24s var(--ease),
+    opacity 0.2s var(--ease);
+}
+
+.track:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--line-strong);
+}
+
+.track:active {
+  transform: translateY(-1px) scale(0.997);
+}
+
+.track.picked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.track.muted {
+  opacity: 0.42;
+}
+
+.track-cover {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  display: block;
+  background: var(--bg-soft);
+}
+
+.track-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 6px;
+  min-width: 0;
+}
+
+.track-no {
+  font-size: 12px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.track-title {
+  font-size: clamp(19px, 2.3vw, 26px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  overflow-wrap: anywhere;
+}
+
+.track-feat {
+  font-size: 13.5px;
+  color: var(--fg-soft);
+}
+
+.track-album {
+  font-size: 12.5px;
+  color: var(--fg-faint);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* кнопка уривку: поверх обкладинки, у правому верхньому куті */
+.preview {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(12, 12, 13, 0.58);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0.6;
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.18s var(--ease),
+    background-color 0.2s var(--ease);
+}
+
+.preview svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.preview .i-play {
+  transform: translateX(1px);
+}
+
+.preview:hover {
+  opacity: 1;
+  background: rgba(12, 12, 13, 0.8);
+}
+
+.preview.on {
+  opacity: 1;
+  background: #fff;
+  color: #111113;
+}
+
+/* пауза замість трикутника — окремі фігури, бо CSS d: path() є не в усіх Safari */
+.preview .i-pause {
+  display: none;
+}
+
+.preview.on .i-play {
+  display: none;
+}
+
+.preview.on .i-pause {
+  display: inline;
+}
+
+.duel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.duel-actions .btn {
+  font-size: 14.5px;
+  padding: 9px 18px;
+}
+
+/* ── Результат ─────────────────────────────── */
+
+.result {
+  text-align: center;
+}
+.result h2 {
+  font-size: clamp(30px, 5vw, 50px);
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.result .lede {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.bars {
+  margin: clamp(28px, 4vw, 40px) auto 0;
+  max-width: 680px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(12px, 2.5vw, 24px);
+  text-align: left;
+}
+
+.board-side {
+  display: grid;
+  gap: 4px;
+  padding: clamp(16px, 2.4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  transition:
+    border-color 0.3s var(--ease),
+    background-color 0.3s var(--ease);
+}
+
+.board-side.lead {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.board-name {
+  font-size: 14.5px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+.board-pct {
+  font-size: clamp(36px, 5.4vw, 52px);
+  font-weight: 640;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  margin: 6px 0 2px;
+}
+
+.board-pct span {
+  font-size: 0.42em;
+  font-weight: 560;
+  color: var(--fg-soft);
+  margin-left: 2px;
+}
+
+.board-sub {
+  font-size: 13px;
+  color: var(--fg-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.split {
+  display: flex;
+  height: 6px;
+  margin-top: 18px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.split span {
+  display: block;
+  height: 100%;
+  transition: width 0.8s var(--ease);
+}
+.split span:first-child {
+  background: var(--fg);
+}
+.split span:last-child {
+  background: var(--fg-faint);
+}
+
+.verdict {
+  margin: 20px auto 0;
+  max-width: 680px;
+  font-size: 14px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Як працює ─────────────────────────────── */
+
+.how h2 {
+  margin-bottom: 24px;
+}
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.steps li {
+  counter-increment: step;
+  background: var(--bg);
+  padding: clamp(18px, 2.6vw, 26px);
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 2px 16px;
+}
+
+.steps li::before {
+  content: counter(step);
+  font-size: 12.5px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+  padding-top: 3px;
+}
+
+.steps h3 {
+  grid-column: 2;
+  margin-bottom: 4px;
+}
+.steps p {
+  grid-column: 2;
+  color: var(--fg-soft);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ── Ручні списки ──────────────────────────── */
+
+.manual {
+  border-top: 1px solid var(--line);
+}
+
+.manual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(14px, 2vw, 22px);
+  margin: 24px 0 8px;
+}
+
+.fineprint {
+  max-width: 680px;
+  margin: 28px auto 0;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.fineprint summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--fg-soft);
+  list-style: none;
+}
+.fineprint summary::-webkit-details-marker {
+  display: none;
+}
+.fineprint summary::before {
+  content: "＋";
+  margin-right: 8px;
+  color: var(--fg-faint);
+}
+.fineprint[open] summary::before {
+  content: "－";
+}
+
+.pair-log {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pair-line {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--fg-soft);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pair-line span:first-child {
+  text-align: right;
+}
+.pair-line span:last-child {
+  text-align: left;
+}
+.pair-line .win {
+  color: var(--fg);
+  font-weight: 560;
+}
+.pair-line .vs {
+  color: var(--fg-faint);
+  font-size: 11.5px;
+}
+
+/* ── Підвал ────────────────────────────────── */
+
+.foot {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 28px clamp(20px, 5vw, 40px) 48px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--fg-faint);
+}
+
+/* ── Тост ──────────────────────────────────── */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translate(-50%, 12px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 540;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease);
+  z-index: 40;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ── Адаптив ───────────────────────────────── */
+
+@media (max-width: 760px) {
+  .picker {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .versus {
+    display: none;
+  }
+  .card {
+    padding: 10px;
+    gap: 10px;
+  }
+  input[type="text"] {
+    font-size: 15px;
+  }
+  .board {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .board-side {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .board-name {
+    grid-column: 1;
+  }
+  .board-pct {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: 34px;
+    margin: 0;
+  }
+  .board-sub {
+    grid-column: 1;
+  }
+  .manual-grid {
+    grid-template-columns: 1fr;
+  }
+  main > section {
+    padding: clamp(32px, 9vw, 56px) 16px;
+  }
+  .nav {
+    padding: 12px 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .track {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 52px 10px 12px;
+  }
+  .track-cover {
+    width: 68px;
+    min-width: 68px;
+    height: 68px;
+    aspect-ratio: auto;
+  }
+  .track-body {
+    padding: 0;
+    gap: 3px;
+  }
+  .track-title {
+    font-size: 18px;
+  }
+  .track-album {
+    font-size: 12px;
+  }
+  .preview {
+    top: 50%;
+    right: 10px;
+    bottom: auto;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+  }
+  .preview svg {
+    width: 16px;
+    height: 16px;
+  }
+  .duel-actions .btn {
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+  h1 {
+    font-size: clamp(30px, 9.5vw, 42px);
+  }
+  .brand span:last-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+  .track:hover {
+    transform: none;
+  }
+}
+
+/* підказка про клавіші — дрібно, праворуч від кнопок */
+.keys {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--fg-faint);
+  letter-spacing: 0.01em;
+}
+
+@media (max-width: 600px) {
+  .keys {
+    display: none;
+  }
+}
