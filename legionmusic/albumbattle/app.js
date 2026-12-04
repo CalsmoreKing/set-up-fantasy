@@ -269,13 +269,38 @@
     return ok ? { a, b } : null;
   }
 
+  // Обкладинка — з CDN Apple. Якщо картинка не прийшла (мережа, блокування
+  // зовнішніх запитів), показуємо заглушку, щоб пара не «стрибала» без неї.
+  function placeholderSvg(side) {
+    const dark =
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const bg = dark ? "%23121214" : "%23fafaf9";
+    const fg = dark ? "%23f5f5f7" : "%23111113";
+    return (
+      `data:image/svg+xml;charset=utf-8,` +
+      `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'>` +
+      `<rect width='120' height='120' fill='${bg}'/>` +
+      `<g fill='none' stroke='${fg}' stroke-opacity='.35' stroke-width='3'>` +
+      `<circle cx='60' cy='60' r='17'/>` +
+      `<path d='M60 22v10M60 88v10M22 60h10M88 60h10M33 33l7 7M80 80l7 7M87 33l-7 7M40 80l-7 7'/>` +
+      `</g></svg>`
+    );
+  }
+
   function setCover(img, src) {
     if (!img) return;
     if (src && img.getAttribute("src") !== src) {
-      img.src = src;
       img.alt = "";
       img.hidden = false;
+      img.onerror = () => {
+        // не зациклюємось: підміняємо лише один раз
+        img.onerror = null;
+        img.src = placeholderSvg(img.dataset.ph);
+      };
+      img.src = src;
     } else if (!src) {
+      img.onerror = null;
       img.hidden = true;
       img.removeAttribute("src");
     }
@@ -370,8 +395,11 @@
           updatePreviewButtons();
         })
         .catch(() => {
-          state.loaded[side] = false;
+          // одну невдачу на альбом достатньо: інакше кожна пара робить новий запит
+          state.loaded[side] = true;
+          state.failed = true;
           updatePreviewButtons();
+          explainNoAudio();
         });
     });
   }
@@ -444,6 +472,19 @@
     });
   }
 
+  // якщо жоден уривок не прийшов — це не «немає треку», а мережа/блокування
+  let explained = false;
+  function explainNoAudio() {
+    if (explained || !state.failed) return;
+    const missing =
+      !Object.keys(state.previews.a).length && !Object.keys(state.previews.b).length;
+    if (!missing) return;
+    explained = true;
+    toast("Уривки з Apple не завантажились — можливо, мережа блокує сторонні запити");
+    const note = document.getElementById("audioNote");
+    if (note) note.hidden = false;
+  }
+
   /* ── старт ───────────────────────────────── */
 
   function start() {
@@ -460,6 +501,9 @@
     state.previews = { a: {}, b: {} };
     state.loaded = { a: false, b: false };
 
+    // таблиця рахунку показує постійні боки: A = перший альбом, B = другий.
+    // Боки карток перевертаються навмання, і саме це плутає підписи в голові,
+    // хоча під карткою альбом написано правильно.
     el.duelNameA.textContent = label(state.a, state.b);
     el.duelNameB.textContent = label(state.b, state.a);
 
@@ -870,6 +914,7 @@
       btn.click();
     }
   });
+
 
   /* ── старт ───────────────────────────────── */
 

@@ -28,7 +28,9 @@
       type="image/png"
     />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://is1-ssl.mzstatic.com" crossorigin />
+    <link rel="preconnect" href="https://audio-ssl.itunes.apple.com" />
+    <link rel="stylesheet" href="styles.css?v=2" />
   </head>
   <body>
     <header class="nav">
@@ -51,7 +53,7 @@
         <div class="picker">
           <div class="card">
             <div class="cover">
-              <img id="coverA" alt="" hidden />
+              <img id="coverA" alt="" data-ph="A" hidden />
             </div>
             <label class="field">
               <input
@@ -70,7 +72,7 @@
 
           <div class="card">
             <div class="cover">
-              <img id="coverB" alt="" hidden />
+              <img id="coverB" alt="" data-ph="B" hidden />
             </div>
             <label class="field">
               <input
@@ -131,7 +133,13 @@
         <div class="pair">
           <div class="track-wrap">
             <button class="track" id="trackA" data-pick="a">
-              <img class="track-cover" id="coverTrackA" alt="" hidden />
+              <img
+                class="track-cover"
+                id="coverTrackA"
+                alt=""
+                data-ph="A"
+                hidden
+              />
               <span class="track-body">
                 <span class="track-no" id="trackANo">01</span>
                 <span class="track-title" id="trackATitle">—</span>
@@ -154,7 +162,13 @@
 
           <div class="track-wrap">
             <button class="track" id="trackB" data-pick="b">
-              <img class="track-cover" id="coverTrackB" alt="" hidden />
+              <img
+                class="track-cover"
+                id="coverTrackB"
+                alt=""
+                data-ph="B"
+                hidden
+              />
               <span class="track-body">
                 <span class="track-no" id="trackBNo">01</span>
                 <span class="track-title" id="trackBTitle">—</span>
@@ -184,6 +198,10 @@
             >← → вибір · , нічия · Backspace назад</span
           >
         </div>
+
+        <p class="note" id="audioNote" hidden>
+          Уривки завантажуються з Apple і тут недоступні — усе інше працює.
+        </p>
       </section>
 
       <section class="result" id="result" hidden>
@@ -268,7 +286,7 @@
     </footer>
 
     <noscript><p class="hint">Для тесту потрібен JavaScript.</p></noscript>
-    <script src="data.js"></script>
-    <script src="app.js"></script>
+    <script src="data.js?v=2"></script>
+    <script src="app.js?v=2"></script>
   </body>
 </html>
