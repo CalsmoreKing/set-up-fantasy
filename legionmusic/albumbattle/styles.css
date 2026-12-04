@@ -1049,3 +1049,75 @@ input::placeholder {
   border-radius: var(--radius-sm);
   resize: none;
 }
+
+/* ── Телефон і тач ─────────────────────────── */
+
+@media (hover: none) {
+  /* на тачі :hover «залипає» після тапу — картка лишається піднятою,
+     поки не тапнеш іншу. Прибираємо ефект наведення повністю. */
+  .track:hover,
+  .btn:hover,
+  .btn-primary:hover,
+  .btn-plain:hover,
+  .btn-ghost:hover,
+  input[type="text"]:hover,
+  textarea:hover,
+  .nav-links a:hover {
+    transform: none;
+    box-shadow: none;
+    background-color: inherit;
+    border-color: inherit;
+  }
+
+  .track:hover {
+    border-color: var(--line);
+  }
+
+  /* натискання має бути видно: на телефоні немає курсора */
+  .track:active {
+    transform: scale(0.985);
+    border-color: var(--line-strong);
+  }
+}
+
+/* синій прямокутник підсвітки від Safari/Chrome на тапі — зайвий */
+button,
+.track,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* подвійний тап по картці не має масштабувати сторінку */
+.track {
+  touch-action: manipulation;
+}
+
+@media (max-width: 600px) {
+  /* iOS Safari сам масштабує сторінку, якщо в полі менше 16px */
+  input[type="text"],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* пальцем у 44px попасти легше, ніж у 36 */
+  .duel-actions .btn {
+    min-height: 44px;
+    padding: 10px 18px;
+  }
+
+  .preview {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* панель із трьома кнопками не має розповзатись у два нерівні ряди */
+  .duel-actions {
+    gap: 8px;
+    justify-content: stretch;
+  }
+
+  .duel-actions .btn {
+    flex: 1 1 0;
+  }
+}

@@ -969,6 +969,12 @@
     if (hint) hint.hidden = false;
   }
 
+  // на телефоні показуємо одну коротку підказку про уривки
+  if (window.matchMedia && window.matchMedia("(hover: none)").matches) {
+    const tip = document.getElementById("mobileHint");
+    if (tip) tip.hidden = false;
+  }
+
   if (params.get("a")) el.albumA.value = params.get("a");
   if (params.get("b")) el.albumB.value = params.get("b");
   if (!params.get("a") && saved && saved.a && saved.b) {
