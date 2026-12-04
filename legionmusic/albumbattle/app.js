@@ -477,10 +477,13 @@
   function explainNoAudio() {
     if (explained || !state.failed) return;
     const missing =
-      !Object.keys(state.previews.a).length && !Object.keys(state.previews.b).length;
+      !Object.keys(state.previews.a).length &&
+      !Object.keys(state.previews.b).length;
     if (!missing) return;
     explained = true;
-    toast("Уривки з Apple не завантажились — можливо, мережа блокує сторонні запити");
+    toast(
+      "Уривки з Apple не завантажились — можливо, мережа блокує сторонні запити",
+    );
     const note = document.getElementById("audioNote");
     if (note) note.hidden = false;
   }
@@ -681,6 +684,24 @@
       <span class="board-sub">${wins} ${plural(wins, "перемога", "перемоги", "перемог")}</span>
     </div>`;
 
+  // запасний вихід для file://: текст у полі, яке можна виділити й скопіювати
+  function showShareText(text) {
+    let box = document.getElementById("shareText");
+    if (!box) {
+      box = document.createElement("textarea");
+      box.id = "shareText";
+      box.className = "share-text";
+      box.readOnly = true;
+      box.rows = 3;
+      el.shareBtn.parentElement.insertAdjacentElement("afterend", box);
+    }
+    box.value = text;
+    box.hidden = false;
+    box.focus();
+    box.select();
+    toast("Скопіювати не дали — текст нижче, виділи й скопіюй");
+  }
+
   function finish() {
     stopAudio();
     el.duel.hidden = true;
@@ -796,7 +817,9 @@
         }
         toast("Результат скопійовано");
       } catch {
-        toast("Не вийшло скопіювати");
+        // file:// у частині браузерів не дає ні clipboard, ні execCommand.
+        // Тоді не вдаємо, що скопіювали: показуємо текст, який можна виділити.
+        showShareText(text);
       }
     };
 
@@ -915,7 +938,6 @@
     }
   });
 
-
   /* ── старт ───────────────────────────────── */
 
   const params = new URLSearchParams(location.search);
@@ -934,6 +956,17 @@
       option.value = fullName(album);
       options.appendChild(option);
     });
+  }
+
+  // на file:// частина браузерів не дає localStorage — попереджаємо один раз
+  let canStore = true;
+  try {
+    localStorage.setItem("probe", "1");
+    localStorage.removeItem("probe");
+  } catch {
+    canStore = false;
+    const hint = document.getElementById("openHint");
+    if (hint) hint.hidden = false;
   }
 
   if (params.get("a")) el.albumA.value = params.get("a");

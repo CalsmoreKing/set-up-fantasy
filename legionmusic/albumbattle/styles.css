@@ -110,9 +110,9 @@ a {
   flex: none;
   display: inline-block;
   background-image: url("assets/eye-light.jpg");
-  background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
+  background-size: contain;
   border-radius: 7px;
 }
 
@@ -1031,4 +1031,21 @@ input::placeholder {
   line-height: 1.5;
   color: var(--fg-soft);
   text-align: center;
+}
+
+/* текст для копіювання, коли браузер заблокував буфер обміну (file://) */
+.share-text {
+  display: block;
+  width: 100%;
+  max-width: 52ch;
+  margin: 14px auto 0;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg);
+  background: var(--bg-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  resize: none;
 }
