@@ -39,7 +39,6 @@
         <span>Дуель</span>
       </a>
       <nav class="nav-links">
-        <a href="#how">Як це працює</a>
         <a class="btn btn-ghost" href="#start">Почати</a>
       </nav>
     </header>
@@ -196,12 +195,9 @@
         </div>
 
         <div class="duel-actions">
-          <button class="btn btn-plain" id="tieBtn">Нічия</button>
-          <button class="btn btn-plain" id="skipBtn">Далі</button>
-          <button class="btn btn-plain" id="undoBtn" disabled>Назад</button>
-          <span class="keys" aria-hidden="true"
-            >← → вибір · , нічия · Backspace назад</span
-          >
+          <button class="btn btn-tie" id="tieBtn">
+            <span aria-hidden="true">≈</span> Обидва однакові
+          </button>
         </div>
 
         <p class="note" id="openHint" hidden>
@@ -234,40 +230,6 @@
           <summary>Усі пари</summary>
           <div id="pairLog" class="pair-log"></div>
         </details>
-      </section>
-
-      <section class="how" id="how">
-        <h2>Як працює тест</h2>
-        <ol class="steps">
-          <li>
-            <h3>Пари, а не бали</h3>
-            <p>
-              У кожній парі один трек з одного альбому і один з іншого. Обираєш
-              той, що ближче.
-            </p>
-          </li>
-          <li>
-            <h3>Різна кількість треків</h3>
-            <p>
-              У межах кола треки не повторюються, тому 18 пісень не мають
-              переваги перед 12.
-            </p>
-          </li>
-          <li>
-            <h3>Сторони міняються</h3>
-            <p>
-              Ліва колонка не виграє за звичкою: боки випадкові, порядок
-              перемішаний.
-            </p>
-          </li>
-          <li>
-            <h3>Перевірка на випадковість</h3>
-            <p>
-              Наприкінці видно, як часто такий перевіс трапляється при
-              випадковому виборі.
-            </p>
-          </li>
-        </ol>
       </section>
 
       <section class="manual" id="manual">

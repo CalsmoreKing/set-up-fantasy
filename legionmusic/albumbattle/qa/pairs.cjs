@@ -322,12 +322,12 @@ const pick = (w) => w.document.querySelector.bind(w.document);
     $2("#startBtn").click();
     n = 0;
     while (!$2("#duel").hidden && n++ < 40) {
-      $2("#skipBtn").click();
+      $2("#tieBtn").click();
       await sleep(15);
     }
     R(
       "T09",
-      "Крайні випадки: усі нічиї / усі пропуски",
+      "Усі пари як нічия → «Нічия», без ділення на нуль",
       t1 === "Нічия" && $2("#resultTitle").textContent === "Нічия",
       `${t1} / ${$2("#resultTitle").textContent}, барах приховано=${$2("#bars").hidden}`,
     );

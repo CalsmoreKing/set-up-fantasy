@@ -426,17 +426,30 @@ input::placeholder {
   min-width: 1ch;
 }
 
+/* смуга переваги: тягнеться від центру до 100% і показує, хто веде */
 .progress {
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
   background: var(--line);
   overflow: hidden;
+  position: relative;
+}
+
+.progress::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  bottom: -1px;
+  width: 1px;
+  background: var(--bg);
+  opacity: 0.9;
 }
 
 .progress-fill {
   display: block;
   height: 100%;
-  width: 0%;
+  width: 50%;
   background: var(--accent);
   border-radius: 999px;
   transition: width 0.35s var(--ease);
@@ -832,10 +845,11 @@ input::placeholder {
   margin-top: 14px;
 }
 
+/* рядок журналу: номер пари, два треки, рахунок після пари */
 .pair-line {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 10px;
+  grid-template-columns: 22px 14px 1fr auto 1fr 34px;
+  gap: 8px;
   align-items: center;
   font-size: 13.5px;
   color: var(--fg-soft);
@@ -843,19 +857,49 @@ input::placeholder {
   border-bottom: 1px solid var(--line);
 }
 
-.pair-line span:first-child {
-  text-align: right;
+.pair-line .pair-no {
+  color: var(--fg-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
-.pair-line span:last-child {
-  text-align: left;
-}
+
 .pair-line .win {
   color: var(--fg);
-  font-weight: 560;
+  font-weight: 600;
 }
+
+/* переможений трек гасимо — оком видно, хто виграв, без читання */
+.pair-line .lose {
+  color: var(--fg-faint);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.pair-line .flat {
+  color: var(--fg-soft);
+}
+
 .pair-line .vs {
   color: var(--fg-faint);
   font-size: 11.5px;
+}
+
+.pair-line .pair-run {
+  text-align: right;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-faint);
+}
+
+@media (max-width: 600px) {
+  .pair-line {
+    grid-template-columns: 14px 12px 1fr auto 1fr;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+  .pair-line .pair-run {
+    display: none;
+  }
 }
 
 /* ── Підвал ────────────────────────────────── */
@@ -1119,5 +1163,65 @@ a {
 
   .duel-actions .btn {
     flex: 1 1 0;
+  }
+}
+
+/* ── Кнопка нічиєї ─────────────────────────── */
+/* Навмисно жовта й не схожа на решту: це не «ще одна дія», а окрема відповідь,
+   яку легко пропустити. Решта кнопок — нейтральні. */
+.btn-tie {
+  background: #f7e7a3;
+  border-color: #e3cd6f;
+  color: #4a3c05;
+  font-weight: 600;
+}
+
+.btn-tie span {
+  opacity: 0.55;
+  margin-right: 4px;
+}
+
+.btn-tie:hover {
+  background: #f3df8c;
+  border-color: #d8be55;
+}
+
+.btn-tie:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-tie {
+    background: #4a3f14;
+    border-color: #6b5a1c;
+    color: #f5e7a8;
+  }
+  .btn-tie:hover {
+    background: #57491a;
+    border-color: #8a7426;
+  }
+}
+
+@media (hover: none) {
+  .btn-tie:hover {
+    background: #f7e7a3;
+    border-color: #e3cd6f;
+  }
+}
+
+/* стрілка в журналі: на телефоні видно напрям переваги без читання тексту */
+.pair-arrow {
+  display: none;
+  color: var(--fg-faint);
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .pair-arrow {
+    display: inline;
+  }
+  .pair-line[data-side="a"] .pair-arrow,
+  .pair-line[data-side="b"] .pair-arrow {
+    color: var(--fg);
   }
 }

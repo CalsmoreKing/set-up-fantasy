@@ -66,7 +66,7 @@ async function playOut(w, side = "#trackA") {
     const w = boot();
     const $ = await playOut(w);
     const before = $("#verdict").textContent;
-    $("#undoBtn").click();
+    $("#backBtn").click();
     await sleep(80);
     const scores =
       Number($("#scoreA").textContent) + Number($("#scoreB").textContent);
@@ -167,9 +167,12 @@ async function playOut(w, side = "#trackA") {
     $("#startBtn").click();
     R(
       "N07",
-      "На першій парі «Назад» вимкнено",
-      $("#undoBtn").disabled === true,
-      String($("#undoBtn").disabled),
+      "Кнопки «Нічия» й «Далі» прибрані, лишилась жовта «Обидва однакові»",
+      !$("#skipBtn") &&
+        !$("#undoBtn") &&
+        !!$("#tieBtn") &&
+        $("#tieBtn").classList.contains("btn-tie"),
+      $("#tieBtn").textContent.trim(),
     );
   }
 

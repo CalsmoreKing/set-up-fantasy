@@ -47,8 +47,6 @@
     previewA: $("#previewA"),
     previewB: $("#previewB"),
     tieBtn: $("#tieBtn"),
-    skipBtn: $("#skipBtn"),
-    undoBtn: $("#undoBtn"),
     resultTitle: $("#resultTitle"),
     resultLede: $("#resultLede"),
     bars: $("#bars"),
@@ -422,9 +420,8 @@
   function togglePreview(side, btn) {
     const pair = currentPair();
     if (!pair) return;
-    const album = side === "a" ? state.a : state.b;
-    const index = side === "a" ? pair.ia : pair.ib;
-    const url = previewFor(side, album.tracks[index]);
+    const slot = slotOf(pair, side);
+    const url = previewFor(slot.key, slot.album.tracks[slot.index]);
 
     if (!url) {
       toast(
@@ -463,10 +460,9 @@
       if (!btn) return;
       const pair = currentPair();
       if (!pair) return;
-      const album = side === "a" ? state.a : state.b;
-      const index = side === "a" ? pair.ia : pair.ib;
+      const slot = slotOf(pair, side);
       // кнопка з'являється лише тоді, коли для цього треку справді є уривок
-      const has = !!previewFor(side, album.tracks[index]);
+      const has = !!previewFor(slot.key, slot.album.tracks[slot.index]);
       btn.hidden = !has;
       btn.disabled = !has;
     });
@@ -511,7 +507,6 @@
     el.duelNameB.textContent = label(state.b, state.a);
 
     $("#start").hidden = true;
-    $("#how").hidden = true;
     $("#manual").hidden = true;
     el.result.hidden = true;
     el.duel.hidden = false;
@@ -521,6 +516,9 @@
   }
 
   // pair: { ia — індекс у першому альбомі, ib — у другому, flip — чи міняємо боки }
+  // Пари будуються навколо коротшого альбому: кожен його трек задіяний рівно
+  // один раз. Довший добирається без повторів, а якщо він довший за
+  // ROUND1 — зайві треки в перше коло не потрапляють узагалі.
   function makePairs(nA, nB) {
     const n = Math.min(ROUND1, nA, nB);
     const picksA = shuffle([...Array(nA).keys()]).slice(0, n);
@@ -532,17 +530,41 @@
     }));
   }
 
+  // скільки треків альбому взагалі не потрапило в тест
+  function unusedTracks(album, usedIndexes) {
+    const used = new Set(usedIndexes);
+    return album.tracks.filter((_, i) => !used.has(i)).length;
+  }
+
   /* ── екран дуелі ─────────────────────────── */
 
   const currentPair = () => state.pairs[state.step] || null;
+
+  // Єдине місце, де вирішується, який альбом і який трек показує слот.
+  // Раніше картки рахували переворот, а уривки — ні, і саме через це грало
+  // аудіо з протилежної картки. Тепер і підпис, і обкладинка, і звук беруть
+  // дані звідси.
+  function slotOf(pair, side) {
+    const first = pair.flip ? state.b : state.a;
+    const second = pair.flip ? state.a : state.b;
+    const firstIndex = pair.flip ? pair.ib : pair.ia;
+    const secondIndex = pair.flip ? pair.ia : pair.ib;
+    const isLeft = side === "a";
+    return {
+      album: isLeft ? first : second,
+      index: isLeft ? firstIndex : secondIndex,
+      // ключ альбому в state.previews: «a» чи «b», а не сторона екрана
+      key: isLeft === pair.flip ? "b" : "a",
+    };
+  }
 
   function render() {
     const pair = currentPair();
     if (!pair) return finish();
 
     stopAudio();
-    setCard("a", pair.flip ? state.b : state.a, pair.flip ? pair.ib : pair.ia);
-    setCard("b", pair.flip ? state.a : state.b, pair.flip ? pair.ia : pair.ib);
+    setCard("a", slotOf(pair, "a"));
+    setCard("b", slotOf(pair, "b"));
     updatePreviewButtons();
 
     [el.trackA, el.trackB].forEach((card) => {
@@ -564,6 +586,19 @@
     const total = state.pairs.length;
     el.counter.textContent =
       `${state.step + 1} / ${total}` + (pair.round === 2 ? " · найкращі" : "");
+
+    // смуга показує перевагу в балах, а не пройдений шлях: «скільки пар
+    // позаду» вже написано лічильником, дублювати це смугою — нудно
+    const liveA = scoreFor("a");
+    const liveB = scoreFor("b");
+    const liveSum = liveA + liveB;
+    const livePct = liveSum ? Math.round((liveA / liveSum) * 100) : 50;
+    el.progressFill.style.width = livePct + "%";
+    el.progress.setAttribute("aria-valuenow", String(livePct));
+    el.progress.setAttribute(
+      "aria-label",
+      `Перевага ${label(state.a, state.b)}: ${livePct}%`,
+    );
     // скрінрідер має чути пару, а не лише номер
     el.counter.setAttribute(
       "aria-label",
@@ -571,17 +606,13 @@
         `${nameOf(pair.flip ? state.b.tracks[pair.ib] : state.a.tracks[pair.ia])} ` +
         `проти ${nameOf(pair.flip ? state.a.tracks[pair.ia] : state.b.tracks[pair.ib])}`,
     );
-    const pct = (state.step / total) * 100;
-    el.progressFill.style.width = pct + "%";
-    el.progress.setAttribute("aria-valuenow", String(Math.round(pct)));
-
     el.scoreA.textContent = fmt(scoreFor("a"));
     el.scoreB.textContent = fmt(scoreFor("b"));
-    el.undoBtn.disabled = state.picks.length === 0;
   }
 
-  function setCard(side, album, index) {
-    const track = album.tracks[index];
+  function setCard(side, slot) {
+    const album = slot.album;
+    const track = album.tracks[slot.index];
     const S = side.toUpperCase();
     const no = $(`#track${S}No`);
     const title = $(`#track${S}Title`);
@@ -589,7 +620,7 @@
     const albumLabel = $(`#track${S}Album`);
     const cover = $(`#coverTrack${S}`);
 
-    no.textContent = String(index + 1).padStart(2, "0");
+    no.textContent = String(slot.index + 1).padStart(2, "0");
     albumLabel.textContent = album.title;
     title.textContent = nameOf(track);
 
@@ -728,6 +759,17 @@
         ? "менш ніж у 1% випадків"
         : `у ${Math.round(noise * 100)}% випадків`;
 
+    // Скільки треків кожного альбому взагалі не вийшло на сцену — інакше
+    // «перемога» звучить упевненіше, ніж є насправді.
+    const seenA = new Set(state.pairs.map((p) => p.ia));
+    const seenB = new Set(state.pairs.map((p) => p.ib));
+    const leftA = unusedTracks(state.a, [...seenA]);
+    const leftB = unusedTracks(state.b, [...seenB]);
+    const coverage =
+      leftA || leftB
+        ? ` Поза тестом лишились ${leftA} ${plural(leftA, "трек", "треки", "треків")} ${label(state.a, state.b)} і ${leftB} ${plural(leftB, "трек", "треки", "треків")} ${label(state.b, state.a)}.`
+        : "";
+
     let title, lede, summary;
     if (!decisive) {
       title = "Нічия";
@@ -737,16 +779,13 @@
       summary = scored ? "усі пари — нічиї" : "усі пари пропущені";
     } else if (noise <= 0.05) {
       title = `${lead.title} перемагає`;
-      lede = `Перевіс у ${Math.max(pctA, pctB)}% пар. Навмання таке трапляється ${chance}.`;
+      lede = `Перевіс у ${Math.max(pctA, pctB)}% пар. Навмання таке трапляється ${chance}.${coverage}`;
       summary = `перемагає ${lead.title}`;
-    } else if (noise <= 0.25) {
-      title = `${lead.title} попереду`;
-      lede = `${Math.max(pctA, pctB)}% проти ${Math.min(pctA, pctB)}%. Перевага є, але її ще можна сплутати з випадковістю: навмання подібний перевіс буває ${chance}.`;
-      summary = `попереду ${lead.title}, але без певності`;
     } else {
-      title = "Поки нічия";
-      lede = `Різниці поки не видно: навмання подібний розподіл буває ${chance}.`;
-      summary = "без явного переможця";
+      // двох рівнів достатньо: або доведено, або ні
+      title = "Різниці не доведено";
+      lede = `${Math.max(pctA, pctB)}% проти ${Math.min(pctA, pctB)}%, але навмання подібний перевіс буває ${chance} — цього мало, щоб назвати переможця.${coverage}`;
+      summary = "без доведеного переможця";
     }
 
     el.resultTitle.textContent = title;
@@ -762,22 +801,35 @@
         <span style="width:${pctA}%"></span><span style="width:${pctB}%"></span>
       </div>`;
 
-    el.verdict.textContent = `${scored} ${plural(scored, "пара", "пари", "пар")}${
-      ties ? `, ${ties} ${plural(ties, "нічия", "нічиї", "нічиїх")}` : ""
-    }${skips ? `, ${skips} ${plural(skips, "пропуск", "пропуски", "пропусків")}` : ""} · перемоги ${aWins}:${bWins}.`;
+    el.verdict.textContent =
+      `${scored} ${plural(scored, "пара", "пари", "пар")}` +
+      (ties ? ` · ${ties} ${plural(ties, "нічия", "нічиї", "нічиїх")}` : "") +
+      ` · перемоги ${aWins}:${bWins}`;
 
+    // журнал: видно і вибір, і як рахунок ріс — це найцікавіша частина результату
     el.pairLog.innerHTML = "";
-    state.picks.forEach((p) => {
+    let running = 0;
+    state.picks.forEach((p, i) => {
       const aTrack = state.a.tracks[p.pair.ia];
       const bTrack = state.b.tracks[p.pair.ib];
+      if (p.pick === "a") running += 1;
+      if (p.pick === "b") running -= 1;
+      const wonA = p.pick === "a";
+      const wonB = p.pick === "b";
       const mid =
-        p.pick === "tie" ? "нічия" : p.pick === "skip" ? "пропуск" : "проти";
+        p.pick === "tie" ? "нічия" : p.pick === "skip" ? "нічия" : "проти";
       const line = document.createElement("div");
       line.className = "pair-line";
+      // напрям стрілки — підказка для тих, хто не читає дрібний текст
+      const arrow = wonA ? "←" : wonB ? "→" : "=";
+      line.dataset.side = wonA ? "a" : wonB ? "b" : "tie";
       line.innerHTML = `
-        <span class="${p.pick === "a" ? "win" : ""}">${esc(nameOf(aTrack))}</span>
+        <span class="pair-no">${i + 1}</span>
+        <span class="pair-arrow" aria-hidden="true">${arrow}</span>
+        <span class="${wonA ? "win" : wonB ? "lose" : "flat"}">${esc(nameOf(aTrack))}</span>
         <span class="vs">${mid}</span>
-        <span class="${p.pick === "b" ? "win" : ""}">${esc(nameOf(bTrack))}</span>`;
+        <span class="${wonB ? "win" : wonA ? "lose" : "flat"}">${esc(nameOf(bTrack))}</span>
+        <span class="pair-run">${running > 0 ? "+" + running : running}</span>`;
       el.pairLog.appendChild(line);
     });
 
@@ -873,7 +925,6 @@
     togglePreview("b", el.previewB);
   });
   el.tieBtn.addEventListener("click", () => choose("tie"));
-  el.skipBtn.addEventListener("click", () => choose("skip"));
 
   function undoLast() {
     if (!state.picks.length) return;
@@ -886,12 +937,10 @@
     el.duel.hidden = false;
     el.result.hidden = true;
     $("#start").hidden = true;
-    $("#how").hidden = true;
     $("#manual").hidden = true;
     render();
   }
 
-  el.undoBtn.addEventListener("click", undoLast);
   el.backBtn.addEventListener("click", undoLast);
 
   el.againBtn.addEventListener("click", () => {
@@ -907,7 +956,6 @@
     el.scoreB.textContent = "0";
     el.progressFill.style.width = "0%";
     $("#start").hidden = false;
-    $("#how").hidden = false;
     $("#manual").hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -925,10 +973,10 @@
     if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
     if (e.key === "ArrowLeft") choose("a");
     else if (e.key === "ArrowRight") choose("b");
-    else if (e.key === ",") choose("tie");
+    else if (e.key === "," || e.key === "r" || e.key === "R") choose("tie");
     else if (e.key === "Backspace") {
       e.preventDefault();
-      el.undoBtn.click();
+      undoLast();
     } else if (e.key === " " || e.key === "p") {
       // на кнопці пробіл має натискати кнопку, а не запускати уривок
       if (e.key === " " && e.target.closest("button, a, summary")) return;

@@ -62,7 +62,6 @@ async function play(w, plan) {
     const k = plan[Math.min(n - 1, plan.length - 1)];
     let sel;
     if (k === "tie") sel = "#tieBtn";
-    else if (k === "skip") sel = "#skipBtn";
     else {
       const side = $("#trackAAlbum").textContent === k ? "#trackA" : "#trackB";
       sel = side;
@@ -106,7 +105,7 @@ async function play(w, plan) {
     R(
       "S02",
       "6:7 не оголошує перемогу",
-      $("#resultTitle").textContent === "Поки нічия",
+      $("#resultTitle").textContent === "Різниці не доведено",
       $("#resultTitle").textContent + " | " + $("#resultLede").textContent,
     );
   }
@@ -159,29 +158,30 @@ async function play(w, plan) {
       pct + " | " + $("#resultTitle").textContent,
     );
   }
-  // S05 пропуски не рахуються у відсотках
+  // S05 нічия не потрапляє в «перемоги», але входить у відсоток із вагою 0.5
   {
     const w = boot();
     const $ = await play(w, [
       "OCTANE",
       "OCTANE",
-      "skip",
-      "skip",
-      "skip",
-      "skip",
-      "skip",
-      "skip",
-      "skip",
-      "skip",
-      "skip",
-      "skip",
-      "skip",
+      "OCTANE",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
+      "tie",
     ]);
+    const verdict = $("#verdict").textContent;
     R(
       "S05",
-      "Пропуски не входять у знаменник",
-      $(".board-pct").textContent.startsWith("100"),
-      $(".board-pct").textContent + " | " + $("#verdict").textContent,
+      "Нічиї не рахуються як перемоги, але входять у відсоток",
+      /перемоги 3:0/.test(verdict) && /\d+ нічи/i.test(verdict),
+      verdict,
     );
   }
   // S06 друге коло
@@ -201,16 +201,18 @@ async function play(w, plan) {
     R(
       "S06",
       "Друге коло «найкращі» запускається",
-      sawRound2 && /^13/.test(pairs),
+      sawRound2 && /^1[0-3] пар/.test(pairs),
       pairs,
     );
   }
-  // S07 undo на першій парі не ламає
+  // S07 Backspace на першій парі нічого не ламає
   {
     const w = boot();
     const $ = pick(w);
     $("#startBtn").click();
-    $("#undoBtn").click();
+    w.document.body.dispatchEvent(
+      new w.KeyboardEvent("keydown", { key: "Backspace", bubbles: true }),
+    );
     await sleep(50);
     R(
       "S07",
@@ -220,22 +222,26 @@ async function play(w, plan) {
       $("#counter").textContent,
     );
   }
-  // S08 undo повертає рахунок
+  // S08 «Назад» на екрані результату повертає в дуель і знімає останнє очко
   {
     const w = boot();
     const $ = pick(w);
     $("#startBtn").click();
-    $("#trackA").click();
-    await sleep(170);
-    const before = $("#counter").textContent;
-    $("#undoBtn").click();
-    await sleep(50);
-    const total = +$("#scoreA").textContent + +$("#scoreB").textContent;
+    let n = 0;
+    while (!$("#duel").hidden && n++ < 40) {
+      $("#trackA").click();
+      await sleep(175);
+    }
+    const beforeVerdict = $("#verdict").textContent;
+    const before = +$("#scoreA").textContent + +$("#scoreB").textContent;
+    $("#backBtn").click();
+    await sleep(80);
+    const after = +$("#scoreA").textContent + +$("#scoreB").textContent;
     R(
       "S08",
-      "Скасування знімає очко і крок",
-      total === 0 && before !== $("#counter").textContent,
-      `${before} → ${$("#counter").textContent}, очок ${total}`,
+      "«Назад» після фінішу повертає в дуель і знімає очко",
+      !$("#duel").hidden && after === before - 1,
+      `${beforeVerdict} → очок ${after}`,
     );
   }
   // S09 share текст
