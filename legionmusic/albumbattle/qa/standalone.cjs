@@ -195,6 +195,38 @@ w.scrollTo = () => {};
     }
   }
 
+  // Z16—Z18: готовність до GitHub Pages (підсторінка /set-up-fantasy/...)
+  {
+    const own = fs.readFileSync(ROOT + "duel.html", "utf8");
+    // Safari на iOS не має :has() у старих версіях, але головне — жодних
+    // абсолютних шляхів: на підсторінці /repo/legionmusic/albumbattle/
+    // вони ведуть у корінь домену й ламають усе
+    const absolute = [...own.matchAll(/(?:src|href)="(\/[^/][^"]*)"/g)].map(
+      (m) => m[1],
+    );
+    R(
+      "Z16",
+      "У збірці немає абсолютних шляхів (працює на підсторінці)",
+      absolute.length === 0,
+      absolute.length ? absolute.join(", ") : "усі посилання відносні",
+    );
+
+    R(
+      "Z17",
+      "Сторінка не залежить від серверних заголовків",
+      !/import\.meta|process\.env|require\(/.test(own),
+      "жодних збіркових змінних",
+    );
+
+    // 404 у підсторінці не має ламати саму сторінку: duel.html самодостатній
+    R(
+      "Z18",
+      "Один файл: жодних зовнішніх <script src> чи <link rel=stylesheet>",
+      !/<script[^>]+src=/.test(own) && !/<link[^>]+rel="stylesheet"/.test(own),
+      "усе вбудовано",
+    );
+  }
+
   console.log(
     "\n" +
       (log.some((l) => !l.pass)
