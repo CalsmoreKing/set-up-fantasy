@@ -51,6 +51,7 @@ function boot(opts = {}) {
   w.eval(fs.readFileSync(ROOT + "app.js", "utf8"));
   return w;
 }
+const c_ = (s) => s.slice(0, 90);
 const names = (a) => a.tracks.map((t) => (typeof t === "string" ? t : t.t));
 const pick = (w) => w.document.querySelector.bind(w.document);
 // плануємо відповіді за альбомом, а не за боком: боки перевертаються
@@ -132,7 +133,7 @@ async function play(w, plan) {
       $("#resultTitle").textContent + " | " + $("#resultLede").textContent,
     );
   }
-  // S04 5 нічиїх + 5 перемог A → 75%
+  // S04 нічия важить рівно 0.5 — перевіряємо формулу, а не число пар
   {
     const w = boot();
     const $ = await play(w, [
@@ -150,12 +151,19 @@ async function play(w, plan) {
       "tie",
       "tie",
     ]);
-    const pct = $(".board-pct").textContent;
+    const verdict = $("#verdict").textContent;
+    const pairs = parseInt(verdict, 10);
+    const ties = parseInt((verdict.match(/(\d+) нічи/) || [0, 0])[1], 10);
+    const [a, b] = (verdict.match(/перемоги (\d+):(\d+)/) || [0, 0, 0]).slice(
+      1,
+    );
+    const want = Math.round(((+a + ties * 0.5) / pairs) * 100);
+    const got = parseInt($(".board-pct").textContent, 10);
     R(
       "S04",
-      "Нічия важить 0.5 (3 перемоги + 10 нічиїх = 65%)",
-      pct.startsWith("65"),
-      pct + " | " + $("#resultTitle").textContent,
+      "Нічия важить 0.5: відсоток = (перемоги + нічиї×0.5) / пари",
+      got === want,
+      `${a} пер., ${ties} ніч. з ${pairs} → треба ${want}%, на екрані ${got}%`,
     );
   }
   // S05 нічия не потрапляє в «перемоги», але входить у відсоток із вагою 0.5
@@ -184,25 +192,28 @@ async function play(w, plan) {
       verdict,
     );
   }
-  // S06 друге коло
+  // S06 адаптивна довжина: ніколи не менше 10, ніколи більше 20
   {
     const w = boot();
     const $ = pick(w);
     $("#startBtn").click();
     let n = 0,
-      sawRound2 = false;
+      sawExtra = false,
+      sawFirst = false;
     while (!$("#duel").hidden && n++ < 40) {
-      if (/\u00b7 найкращі/.test($("#counter").textContent)) sawRound2 = true;
+      const c = $("#counter").textContent;
+      if (/добивка/.test(c)) sawExtra = true;
+      if (/^1 \/ 10/.test(c)) sawFirst = true;
       $("#trackA").click();
       await sleep(160);
     }
-    const counterRounds = sawRound2;
     const pairs = $("#verdict").textContent;
+    const count = parseInt(pairs, 10);
     R(
       "S06",
-      "Друге коло «найкращі» запускається",
-      sawRound2 && /^1[0-3] пар/.test(pairs),
-      pairs,
+      "Довжина адаптивна: 10—20 пар, добивка позначається",
+      sawFirst && count >= 10 && count <= 20 && (!sawExtra || count > 10),
+      c_(pairs),
     );
   }
   // S07 Backspace на першій парі нічого не ламає
@@ -233,10 +244,14 @@ async function play(w, plan) {
       await sleep(175);
     }
     const beforeVerdict = $("#verdict").textContent;
-    const before = +$("#scoreA").textContent + +$("#scoreB").textContent;
+    const before =
+      parseFloat($("#scoreA").textContent) +
+      parseFloat($("#scoreB").textContent);
     $("#backBtn").click();
     await sleep(80);
-    const after = +$("#scoreA").textContent + +$("#scoreB").textContent;
+    const after =
+      parseFloat($("#scoreA").textContent) +
+      parseFloat($("#scoreB").textContent);
     R(
       "S08",
       "«Назад» після фінішу повертає в дуель і знімає очко",

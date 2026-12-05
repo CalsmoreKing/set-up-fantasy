@@ -33,6 +33,19 @@
     <link rel="stylesheet" href="styles.css?v=3" />
   </head>
   <body>
+    <div class="boot-warn" id="bootWarn" role="alert">
+      <h2>Сторінка не запустилась</h2>
+      <p>
+        Швидкий перегляд файлів на iPhone не виконує JavaScript — тому тут лише
+        назви. Відкрий у Safari: «Файли» → торкнись файлу → «Поділитися» →
+        «Відкрити в Safari».
+      </p>
+      <p class="boot-warn-sub">
+        Якщо ти вже в Safari і все одно бачиш цей блок — нижче зʼявиться текст
+        помилки. Сфотографуй його й покажи мені: тоді буде видно причину.
+      </p>
+      <p class="boot-warn-err" id="bootWarnErr" hidden></p>
+    </div>
     <header class="nav">
       <a class="brand" href="./" aria-label="Дуель, на початок">
         <span class="mark" aria-hidden="true"></span>
@@ -134,7 +147,10 @@
             </div>
           </div>
           <p class="counter" id="counter" aria-live="polite">1 / 10</p>
+          <p class="proof-line" id="proofLine" aria-live="polite"></p>
         </div>
+
+        <p class="why-more" id="whyMore" hidden></p>
 
         <div class="pair">
           <div class="track-wrap">
@@ -220,6 +236,8 @@
 
         <p class="verdict" id="verdict"></p>
 
+        <div class="closest" id="closest" hidden></div>
+
         <div class="row">
           <button class="btn btn-primary" id="shareBtn">
             Скопіювати результат
@@ -259,27 +277,23 @@
       <span>Дуель</span>
     </footer>
 
-    <noscript>
-      <div class="nojs">
-        <h2>Цей перегляд не виконує JavaScript</h2>
-        <p>
-          Швидкий перегляд файлу в «Файлах» на iPhone показує лише текст. Сама
-          сторінка ціла — її треба відкрити в Safari.
-        </p>
-        <ol>
-          <li>У «Файлах» торкнись файлу й вибери <b>«Поділитися»</b>.</li>
-          <li>Далі — <b>«Відкрити в Safari»</b> (або «Open in Safari»).</li>
-          <li>
-            Якщо такого пункту немає: «Поділитися» → «Зберегти в Файли», потім
-            відкрий файл із теки «Завантаження» вже в Safari.
-          </li>
-        </ol>
-        <p>
-          Альтернатива без файлів: відкрий посилання на сторінку в Safari (не в
-          Telegram-переглядачі) — там усе працює одразу.
-        </p>
-      </div>
-    </noscript>
+    <script>
+      /* Сторож: якщо скрипт упаде ще до того, як малювати щось, людина
+         побачить причину, а не порожню сторінку. Працює й на file://. */
+      window.__duelAlive = false;
+      window.__duelError = function (msg) {
+        var box = document.getElementById("bootWarnErr");
+        if (!box) return;
+        box.hidden = false;
+        box.textContent = String(msg).slice(0, 300);
+      };
+      window.addEventListener("error", function (e) {
+        window.__duelError(
+          (e.message || "невідома помилка") +
+            (e.lineno ? " (рядок " + e.lineno + ")" : ""),
+        );
+      });
+    </script>
     <script src="data.js?v=3"></script>
     <script src="app.js?v=3"></script>
   </body>

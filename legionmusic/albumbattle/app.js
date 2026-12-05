@@ -6,9 +6,28 @@
 (() => {
   "use strict";
 
-  const ROUND1 = 10; // пар у першому колі
-  const ROUND2 = 3; // пар у колі переможців
+  // Скільки пар питати. Перше коло — те, з чого почали: 10 пар, по одній на
+  // кожен «мінімальний» трек із коротшого альбому.
+  const ROUND1 = 10;
   const TIE_WEIGHT = 0.5;
+
+  // Правило зупинки. Раніше тест завжди гортав рівно 13 пар, навіть коли
+  // рахунок 10:0 — тобто доводив очевидне ще три рази. І навпаки: при
+  // рахунку 7:6 обривався на 13-й, хоча різниця не доведена — це найгірший
+  // випадок, людина витратила час і не отримала відповіді.
+  // Тепер доводимо послідовно: після кожного кола дивимось, чи перевіс уже
+  // не випадковий. Доведено — кінець. Не доведено — ще коло (до MAXPAIRS).
+  const EXTRA = 10; // пар у хвилі добивки
+  const MAXPAIRS = ROUND1 + EXTRA; // стеля: 20
+  const ALPHA = 0.05; // звичайний поріг значущості
+  // На дані дивимось двічі: після 10 пар і після 20. Кожен погляд — це шанс
+  // випадково побачити «перемогу», тому поріг ділимо на кількість поглядів
+  // (поправка Бонфероні). Без неї тест брехав би в бік «переможця» — саме
+  // туди, де помилка найдорожча. Поріг 2.5% означає: 9:1 уже доводить,
+  // 8:2 — ще ні.
+  const LOOKS = 2;
+  const THRESHOLD = ALPHA / LOOKS;
+  const PICK_MS = 140; // тривалість підсвітки вибору
 
   const $ = (s) => document.querySelector(s);
   const el = {
@@ -185,12 +204,16 @@
 
   const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-  // двосторонній точний тест: як часто такий перевіс трапляється навмання
+  // Точний двосторонній тест на парах, де людина зробила вибір.
+  // k — перемоги лідера, n — пари з вибором. Нічиї сюди не входять: «обидва
+  // однакові» не каже, який альбом сильніший, тому це не доказ у жоден бік.
+  // Раніше я рахував кожну пару за два підкидання монети — це завищувало
+  // доказовість (6:7 раптом ставало «перемогою»). Одна пара = одне рішення.
   function chanceOfNoise(k, n) {
     if (!n) return 1;
     const pmf = (i) => {
       let c = 1;
-      for (let j = 0; j < i; j++) c = (c * (n - j)) / (j + 1);
+      for (let m = 0; m < i; m++) c = (c * (n - m)) / (m + 1);
       return c / Math.pow(2, n);
     };
     let lower = 0;
@@ -530,6 +553,29 @@
     }));
   }
 
+  // Добивка: тільки треки, які ще не грали. Повторна пара — це не нове
+  // свідчення, а те саме питання вдруге; воно роздуває рахунок і робить
+  // вигляд, що доказів більше, ніж є. Скінчились свіжі треки — тест
+  // закінчується, і це чесно видно у вердикті.
+  function extraPairs(n) {
+    const used = (key) => new Set(state.pairs.map((p) => p[key]));
+    const fresh = (album, usedSet) =>
+      album.tracks.map((_, i) => i).filter((i) => !usedSet.has(i));
+
+    const listA = shuffle(fresh(state.a, used("ia"))).slice(0, n);
+    const listB = shuffle(fresh(state.b, used("ib"))).slice(0, n);
+    const out = [];
+    for (let i = 0; i < Math.min(listA.length, listB.length); i++) {
+      out.push({
+        ia: listA[i],
+        ib: listB[i],
+        flip: Math.random() < 0.5,
+        extra: true,
+      });
+    }
+    return out;
+  }
+
   // скільки треків альбому взагалі не потрапило в тест
   function unusedTracks(album, usedIndexes) {
     const used = new Set(usedIndexes);
@@ -583,9 +629,55 @@
       }
     });
 
+    // Живий показник доказовості: видно, наскільки перевіс ще схожий на
+    // випадковість. Це і є «точність без нудьги» — цифра змінюється після
+    // кожної пари, і людина бачить, як тест підбирається до відповіді.
+    const liveProof = proof();
+    const proofLine = document.getElementById("proofLine");
+    if (proofLine) {
+      // Менше чотирьох рішень — ще ні про що, а «100%» на екрані виглядає
+      // як збій, а не як «поки нічого не доведено»
+      if (liveProof.decisive < 4) {
+        proofLine.textContent = "";
+        proofLine.hidden = true;
+      } else {
+        const p = liveProof.noise;
+        const pText =
+          p < 0.001
+            ? "< 0.1%"
+            : p < 0.01
+              ? "< 1%"
+              : p > 0.99
+                ? "≈ 100%"
+                : `${Math.round(p * 100)}%`;
+        proofLine.hidden = false;
+        proofLine.innerHTML =
+          `навмання такий перевіс буває у <b>${pText}</b> випадків` +
+          ` · доведено, коли менше ${(THRESHOLD * 100).toFixed(1)}%`;
+      }
+    }
+
+    // Чому раптом додались пари: без пояснення це виглядає як збій
+    const whyMore = document.getElementById("whyMore");
+    if (whyMore) {
+      if (pair.extra) {
+        const live = proof();
+        whyMore.hidden = false;
+        const done = state.pairs.length - (state.pairs.length % EXTRA || EXTRA);
+        whyMore.innerHTML =
+          `<b>Добивка.</b> Після ${done || ROUND1} ` +
+          `${plural(done || ROUND1, "пари", "пар", "пар")} перевіс ще можна ` +
+          `сплутати з випадковістю (${fmt(live.aWins)}:${fmt(live.bWins)}). ` +
+          `Питаю ще треки, які не грали, — до ${MAXPAIRS} пар.`;
+      } else {
+        whyMore.hidden = true;
+        whyMore.textContent = "";
+      }
+    }
+
     const total = state.pairs.length;
     el.counter.textContent =
-      `${state.step + 1} / ${total}` + (pair.round === 2 ? " · найкращі" : "");
+      `${state.step + 1} / ${total}` + (pair.extra ? " · добивка" : "");
 
     // смуга показує перевагу в балах, а не пройдений шлях: «скільки пар
     // позаду» вже написано лічильником, дублювати це смугою — нудно
@@ -602,7 +694,7 @@
     // скрінрідер має чути пару, а не лише номер
     el.counter.setAttribute(
       "aria-label",
-      `Пара ${state.step + 1} з ${total}${pair.round === 2 ? ", коло найкращих" : ""}: ` +
+      `Пара ${state.step + 1} з ${total}${pair.extra ? ", добивка" : ""}: ` +
         `${nameOf(pair.flip ? state.b.tracks[pair.ib] : state.a.tracks[pair.ia])} ` +
         `проти ${nameOf(pair.flip ? state.a.tracks[pair.ia] : state.b.tracks[pair.ib])}`,
     );
@@ -672,31 +764,48 @@
     busy = true;
     chosen.classList.add("picked");
     other.classList.add("muted");
-    setTimeout(commit, 140);
+    setTimeout(commit, PICK_MS);
+  }
+
+  // Чи вже доведено, хто сильніший. Межа рахується від загальної кількості
+  // пар, тому чим далі — тим дрібніші перевіси стають доказом.
+  function proof() {
+    const aWins = state.picks.filter((p) => p.pick === "a").length;
+    const bWins = state.picks.filter((p) => p.pick === "b").length;
+    const ties = state.picks.filter((p) => p.pick === "tie").length;
+    const decisive = aWins + bWins;
+    const noise = chanceOfNoise(Math.max(aWins, bWins), decisive);
+    return {
+      aWins,
+      bWins,
+      ties,
+      decisive,
+      noise,
+      proven: decisive > 0 && noise <= THRESHOLD,
+    };
   }
 
   function advance() {
     if (state.step < state.pairs.length) return render();
 
-    if (!state.pairs.some((p) => p.round === 2)) {
-      const winnersA = uniq(
-        state.picks.filter((p) => p.pick === "a").map((p) => p.pair.ia),
-      );
-      const winnersB = uniq(
-        state.picks.filter((p) => p.pick === "b").map((p) => p.pair.ib),
-      );
-      const n = Math.min(ROUND2, winnersA.length, winnersB.length);
-      if (n > 0) {
-        const poolA = shuffle(winnersA).slice(0, n);
-        const poolB = shuffle(winnersB).slice(0, n);
-        for (let i = 0; i < n; i++) {
-          state.pairs.push({
-            ia: poolA[i],
-            ib: poolB[i],
-            flip: Math.random() < 0.5,
-            round: 2,
-          });
-        }
+    const verdict = proof();
+    // доведено — не мучимо людину зайвими парами
+    if (verdict.proven) return finish();
+
+    // хвиля з самих нічиїх не додає доказів — далі питати означає мучити
+    // людину тим самим питанням без шансу на відповідь
+    const lastWave = state.picks.slice(-EXTRA);
+    if (
+      state.pairs.length >= ROUND1 &&
+      !lastWave.some((p) => p.pick === "a" || p.pick === "b")
+    ) {
+      return finish();
+    }
+
+    if (state.pairs.length < MAXPAIRS) {
+      const more = extraPairs(Math.min(EXTRA, MAXPAIRS - state.pairs.length));
+      if (more.length) {
+        state.pairs.push(...more);
         return render();
       }
     }
@@ -752,12 +861,39 @@
     const lead = pctA >= pctB ? state.a : state.b;
 
     const decisive = aWins + bWins;
-    const noise = chanceOfNoise(Math.max(aWins, bWins), decisive);
+    const leadWins = Math.max(aWins, bWins);
+    const noise = chanceOfNoise(leadWins + ties * TIE_WEIGHT, scored);
     // точна ймовірність може бути 0.02% — не округлюємо її до нуля
     const chance =
       noise < 0.01
         ? "менш ніж у 1% випадків"
         : `у ${Math.round(noise * 100)}% випадків`;
+
+    // Наскільки вердикт може «плисти»: інтервал для частки перемог лідера.
+    // Без нього «65%» звучить як точне число, хоча це 13 відповідей.
+    const share = scored ? (leadWins + ties * TIE_WEIGHT) / scored : 0.5;
+    const z = 1.96;
+    const se = Math.sqrt((share * (1 - share)) / Math.max(scored, 1));
+    const lo = Math.max(0, Math.round((share - z * se) * 100));
+    const hi = Math.min(100, Math.round((share + z * se) * 100));
+    const interval = scored >= 5 ? ` (від ${lo}% до ${hi}%)` : "";
+
+    // «Кредит перемог»: скільки перемог насправді відокремлює лідера, якщо
+    // нічию вважати пів-перемогою. Це чесніше за «12 : 3», де нічиї не видно.
+    const leadCredit = leadWins + ties * TIE_WEIGHT;
+    const trailCredit = Math.min(aWins, bWins) + ties * TIE_WEIGHT;
+    // скільки перемог ще треба поспіль, щоб перевіс став доведеним.
+    // Рахуємо від пар із вибором: нічиї нічого не доводять, тому «+1 перемога»
+    // додає одну пару з вибором, а не одну пару взагалі.
+    const needed = (() => {
+      if (noise <= THRESHOLD) return 0;
+      for (let extra = 1; extra <= 12; extra++) {
+        if (chanceOfNoise(leadWins + extra, decisive + extra) <= THRESHOLD) {
+          return extra;
+        }
+      }
+      return null;
+    })();
 
     // Скільки треків кожного альбому взагалі не вийшло на сцену — інакше
     // «перемога» звучить упевненіше, ніж є насправді.
@@ -770,22 +906,43 @@
         ? ` Поза тестом лишились ${leftA} ${plural(leftA, "трек", "треки", "треків")} ${label(state.a, state.b)} і ${leftB} ${plural(leftB, "трек", "треки", "треків")} ${label(state.b, state.a)}.`
         : "";
 
-    let title, lede, summary;
+    const proven = decisive > 0 && noise <= THRESHOLD;
+    const hitCeiling = scored >= MAXPAIRS;
+    const leaderPct = Math.max(pctA, pctB);
+
+    let title, lede, summary, how;
     if (!decisive) {
       title = "Нічия";
       lede = scored
         ? "Усі пари закінчилися нічиєю. Це теж відповідь: альбоми для тебе рівні."
         : "Усі пари пропущені. Пройди ще раз і вибери переможця хоча б у кількох парах.";
       summary = scored ? "усі пари — нічиї" : "усі пари пропущені";
-    } else if (noise <= 0.05) {
+      how = "";
+    } else if (proven) {
       title = `${lead.title} перемагає`;
-      lede = `Перевіс у ${Math.max(pctA, pctB)}% пар. Навмання таке трапляється ${chance}.${coverage}`;
+      lede =
+        `${leaderPct}% проти ${Math.min(pctA, pctB)}%${interval}. ` +
+        `Навмання такий перевіс трапляється ${chance}.${coverage}`;
       summary = `перемагає ${lead.title}`;
-    } else {
-      // двох рівнів достатньо: або доведено, або ні
+      // чому тест спинився саме тут — інакше «13 пар» виглядає як обрив
+      how = `Зупинились на ${scored} ${plural(scored, "парі", "парах", "парах")}: цього вже досить, щоб перевіс не сплутати з випадковістю. Далі питати — те саме, тільки повільніше.`;
+    } else if (hitCeiling) {
       title = "Різниці не доведено";
-      lede = `${Math.max(pctA, pctB)}% проти ${Math.min(pctA, pctB)}%, але навмання подібний перевіс буває ${chance} — цього мало, щоб назвати переможця.${coverage}`;
+      lede =
+        `${leaderPct}% проти ${Math.min(pctA, pctB)}%${interval} після ${scored} пар. ` +
+        `Навмання подібний перевіс буває ${chance} — цього мало, щоб назвати переможця. ` +
+        "Альбоми близькі: далі вирішує смак, а не цифри.";
       summary = "без доведеного переможця";
+      how = `Питали ${scored} ${plural(scored, "пару", "пари", "пар")} — це стеля. Ще більше пар не допоможе: різниця надто мала.`;
+    } else {
+      // добивка обірвалась, бо скінчились треки, які ще не грали
+      title = "Різниці не доведено";
+      lede = `${leaderPct}% проти ${Math.min(pctA, pctB)}%${interval}, але навмання подібний перевіс буває ${chance} — цього мало, щоб назвати переможця.${coverage}`;
+      summary = "без доведеного переможця";
+      how =
+        needed === null
+          ? "Скільки не питай — при такій різниці переможця не назвати."
+          : `Щоб довести перевагу, треба ще ${needed} ${plural(needed, "перемога", "перемоги", "перемог")} поспіль. Треків для цього вже не лишилось.`;
     }
 
     el.resultTitle.textContent = title;
@@ -804,7 +961,51 @@
     el.verdict.textContent =
       `${scored} ${plural(scored, "пара", "пари", "пар")}` +
       (ties ? ` · ${ties} ${plural(ties, "нічия", "нічиї", "нічиїх")}` : "") +
-      ` · перемоги ${aWins}:${bWins}`;
+      ` · перемоги ${aWins}:${bWins}` +
+      (ties ? ` · за кредитом ${fmt(leadCredit)} : ${fmt(trailCredit)}` : "") +
+      (how ? ` · ${how}` : "");
+
+    // ── найближчі пари ─────────────────────
+    // Рахунок каже «хто», але не каже «наскільки близько було». Тому окремо
+    // показуємо пари, де рахунок у момент відповіді стояв найрівніше, і
+    // окремо — де людина вагалась (нічия) найдорожче.
+    const closest = document.getElementById("closest");
+    if (closest) {
+      const after = [];
+      let acc = 0;
+      state.picks.forEach((p) => {
+        acc += p.pick === "a" ? 1 : p.pick === "b" ? -1 : 0;
+        after.push({ p, acc });
+      });
+      // найрівніші моменти: |рахунок| мінімальний; нічиї — завжди цікаві
+      const near = after
+        .filter((x, i) => Math.abs(x.acc) <= 1 || x.p.pick === "tie")
+        .slice(-4)
+        .reverse();
+      const rows = near
+        .map(({ p, acc }) => {
+          const aTrack = state.a.tracks[p.pair.ia];
+          const bTrack = state.b.tracks[p.pair.ib];
+          const mark =
+            p.pick === "tie"
+              ? "обидва однакові"
+              : p.pick === "a"
+                ? `вибір ${esc(label(state.a, state.b))}`
+                : `вибір ${esc(label(state.b, state.a))}`;
+          return `<li><span class="near-a">${esc(nameOf(aTrack))}</span>
+            <span class="near-vs">проти</span>
+            <span class="near-b">${esc(nameOf(bTrack))}</span>
+            <span class="near-mark">${mark}</span>
+            <span class="near-run">${acc > 0 ? "+" + acc : acc}</span></li>`;
+        })
+        .join("");
+      closest.hidden = !rows;
+      closest.innerHTML = rows
+        ? `<h3>Найтонші місця</h3>
+           <p class="near-sub">Пари, де рахунок стояв найрівніше — тут і вирішувався результат.</p>
+           <ul class="near-list">${rows}</ul>`
+        : "";
+    }
 
     // журнал: видно і вибір, і як рахунок ріс — це найцікавіша частина результату
     el.pairLog.innerHTML = "";
@@ -929,10 +1130,11 @@
   function undoLast() {
     if (!state.picks.length) return;
     stopAudio();
-    const undone = state.picks.pop();
-    // якщо скасовуємо відповідь першого кола, коло переможців треба
-    // перерахувати заново, інакше в черзі лишаться старі пари
-    if (!undone.pair.round) state.pairs = state.pairs.filter((p) => !p.round);
+    state.picks.pop();
+    // Пару, яку скасували, лишаємо в черзі — її ж і перепитуємо (раніше тут
+    // стояв фільтр `<`, і сторінка одразу перескакувала на результат).
+    // Хвилі добивки після неї відкидаємо: вони будуть перераховані заново.
+    state.pairs = state.pairs.slice(0, state.picks.length + 1);
     state.step = state.picks.length;
     el.duel.hidden = false;
     el.result.hidden = true;
@@ -1046,4 +1248,20 @@
     }
   }
   readInputs();
+
+  // Математика назовні — щоб тести могли перевірити її незалежно від DOM
+  window.__duel = {
+    chanceOfNoise,
+    THRESHOLD,
+    ALPHA,
+    MAXPAIRS,
+    ROUND1,
+    EXTRA,
+    PICK_MS,
+  };
+
+  // скрипт дійшов до кінця — банер «не запустилось» більше не потрібен
+  window.__duelAlive = true;
+  const bootWarn = document.getElementById("bootWarn");
+  if (bootWarn) bootWarn.remove();
 })();
