@@ -76,13 +76,13 @@ npx --yes serve legionmusic/albumbattle -l 8080
 ## Тести
 
 ```bash
-node qa/stats.cjs        # 10: сама математика, звірена з незалежною реалізацією
+node qa/btd.cjs         # 10: сам метод — чи відтворює модель справжні сили
 node qa/audio.cjs        #  6 прогонів × 25 уривків: чи звук = картка (головний тест)
 node qa/pairs.cjs        # 13: підписи, номери, flip, ввід
 node qa/scoring.cjs      # 16: підрахунок, нічия, «Назад», шеринг
 node qa/state.cjs        #  8: «Ще раз», ?a=, localStorage
-node qa/models.cjs       # 34 твердження: шість «моделей», включно зі статистиком
-node qa/standalone.cjs   # 10: зібраний duel.html як із file://
+node qa/models.cjs       # 32 твердження: шість «моделей», включно зі статистиком
+node qa/standalone.cjs   # 18: збірка, iPhone-версія, готовність до Pages
 ```
 
 `qa/audio.cjs` — той, якого бракувало найбільше: він підставляє кожному треку

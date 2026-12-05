@@ -327,8 +327,9 @@ const pick = (w) => w.document.querySelector.bind(w.document);
     }
     R(
       "T09",
-      "Усі пари як нічия → «Нічия», без ділення на нуль",
-      t1 === "Нічия" && $2("#resultTitle").textContent === "Нічия",
+      "Усі пари як нічия → «Альбоми рівні», без ділення на нуль",
+      t1 === "Альбоми рівні" &&
+        $2("#resultTitle").textContent === "Альбоми рівні",
       `${t1} / ${$2("#resultTitle").textContent}, барах приховано=${$2("#bars").hidden}`,
     );
   }

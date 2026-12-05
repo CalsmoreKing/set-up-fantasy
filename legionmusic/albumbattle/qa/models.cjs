@@ -138,9 +138,10 @@ async function play($, plan) {
     P(
       "B",
       "B1",
-      "10:0 → «перемагає»",
-      $("#resultTitle").textContent.includes("перемагає"),
-      $("#resultTitle").textContent,
+      "10:0 → переможець з упевненістю ≥ 90%",
+      /сильніший/.test($("#resultTitle").textContent) &&
+        parseInt($(".board-pct").textContent, 10) >= 90,
+      $("#resultTitle").textContent + " | " + $(".board-pct").textContent,
     );
 
     ({ $ } = boot());
@@ -162,9 +163,10 @@ async function play($, plan) {
     P(
       "B",
       "B2",
-      "6:7 → «Різниці не доведено»",
-      $("#resultTitle").textContent === "Різниці не доведено",
-      $("#resultTitle").textContent,
+      "6:7 → переможець є, перевага слабка (< 75%)",
+      /сильніший/.test($("#resultTitle").textContent) &&
+        parseInt($(".board-pct").textContent, 10) < 75,
+      $("#resultTitle").textContent + " | " + $(".board-pct").textContent,
     );
 
     ({ $ } = boot());
@@ -187,14 +189,8 @@ async function play($, plan) {
     P(
       "B",
       "B3",
-      "Нічия важить 0.5: відсоток = (перемоги + нічиї/2) / пари",
-      (() => {
-        const v = $("#verdict").textContent;
-        const pairs = parseInt(v, 10);
-        const ties = parseInt((v.match(/(\d+) нічи/) || [0, 0])[1], 10);
-        const wins = parseInt((v.match(/перемоги (\d+):/) || [0, 0])[1], 10);
-        return pct === Math.round(((wins + ties / 2) / pairs) * 100);
-      })(),
+      "Нічиї не вигадують перевагу: 3 перемоги + 13 нічиїх → 50–90%",
+      pct > 50 && pct < 90,
       `${pct}%`,
     );
 
@@ -208,8 +204,8 @@ async function play($, plan) {
     P(
       "B",
       "B4",
-      "Усі нічиї → «Нічия» і жодного ділення на нуль",
-      $("#resultTitle").textContent === "Нічия",
+      "Усі нічиї → «Альбоми рівні» і жодного ділення на нуль",
+      $("#resultTitle").textContent === "Альбоми рівні",
       $("#resultTitle").textContent,
     );
 
@@ -220,7 +216,7 @@ async function play($, plan) {
       "B",
       "B5",
       "Залишок треків поза тестом показано у вердикті",
-      /Поза тестом/.test(lede),
+      /Не грали \d+ трек/.test(lede),
       lede.slice(0, 120) + "…",
     );
   }
@@ -406,21 +402,31 @@ async function play($, plan) {
       !/id="skipBtn"/.test(html) && !/id="undoBtn"/.test(html),
       "лишилась одна відповідь — нічия",
     );
+    const css = fs.readFileSync(ROOT + "styles.css", "utf8");
+    const tieBlock = (css.match(/\.btn-tie\s*\{[^}]*\}/) || [""])[0];
     P(
       "E",
       "E3",
-      "Кнопка нічиєї стилізована окремо (жовта)",
-      /\.btn-tie\s*\{[^}]*#f7e7a3/.test(
-        fs.readFileSync(ROOT + "styles.css", "utf8"),
-      ),
-      "btn-tie",
+      "Кнопка нічиєї гірчична й непрозора (solid #d9a300, не rgba/transparent)",
+      /#d9a300/.test(tieBlock) &&
+        !/background:\s*rgba|transparent/.test(tieBlock),
+      tieBlock.replace(/\s+/g, " ").slice(0, 90),
     );
     P(
       "E",
       "E4",
-      "Кнопка нічиєї названа по-людськи, а не «нічия»",
-      /Обидва однакові/.test(html),
-      "«≈ Обидва однакові»",
+      "Кнопка називається «Нічия» (не «Обидва однакові»)",
+      /Нічия/.test(html) && !/Обидва однакові/.test(html),
+      /Нічия/.test(html) ? "«≈ Нічия»" : "напис не той",
+    );
+    P(
+      "E",
+      "E7",
+      "Немає текстів про «доведено / не доведено» і p-value",
+      !/доведено|не доведено|навмання такий перевіс/i.test(
+        html.match(/<section class="result"[\s\S]*?<\/section>/)?.[0] || "",
+      ),
+      "у блоці результату їх немає",
     );
 
     const { $ } = boot();
@@ -447,73 +453,44 @@ async function play($, plan) {
     );
   }
 
-  // ═══ F: статистик ══════════════════════════════════════════════════════
-  // Головна модель цього проходу: перевіряє саме математику алгоритму,
-  // а не текст, який ми самі написали на екран.
+  // ═══ F: статистик — перевіряє САМУ МОДЕЛЬ, а не текст ═════════════════
   {
-    const { w, $ } = boot();
     const M = w.__duel;
     P(
       "F",
       "F1",
-      "Поріг доказовості — 2.5%, а не 5%: два погляди на дані",
-      Math.abs(M.THRESHOLD - 0.025) < 1e-12,
-      `THRESHOLD = ${M.THRESHOLD}`,
+      "Модель заданих сил: сильніший трек отримує більшу оцінку",
+      (() => {
+        const fit = M.fitSkill([
+          { i: "a:x", j: "b:x", result: 1 },
+          { i: "a:x", j: "b:x", result: 1 },
+          { i: "a:x", j: "b:x", result: 1 },
+          { i: "a:y", j: "b:y", result: 0 },
+          { i: "a:y", j: "b:y", result: 0 },
+          { i: "a:y", j: "b:y", result: 0 },
+        ]);
+        return (
+          fit.get("a:x").score > fit.get("b:x").score &&
+          fit.get("b:y").score > fit.get("a:y").score
+        );
+      })(),
+      "3:0 і 0:3 дають протилежні знаки",
     );
 
     P(
       "F",
       "F2",
-      "9:1 із 10 пар доводить перевагу (2.15% < 2.5%)",
-      M.chanceOfNoise(9, 10) < M.THRESHOLD,
-      `p = ${M.chanceOfNoise(9, 10).toFixed(4)}`,
+      "Рівна сила дає рівно 50%",
+      Math.abs(M.winChance(0, 0) - 0.5) < 1e-12,
+      "winChance(0,0) = 0.5",
     );
 
     P(
       "F",
       "F3",
-      "8:2 із 10 пар НЕ доводить (10.9% > 2.5%)",
-      M.chanceOfNoise(8, 10) > M.THRESHOLD,
-      `p = ${M.chanceOfNoise(8, 10).toFixed(4)}`,
-    );
-
-    P(
-      "F",
-      "F4",
-      "Нічиї не входять у доказ: p(6 із 10) ≠ p(6 із 100)",
-      M.chanceOfNoise(6, 10) > 0.05 && M.chanceOfNoise(97, 100) < 0.05,
-      `10 пар → ${M.chanceOfNoise(6, 10).toFixed(3)}, 100 пар → ${M.chanceOfNoise(97, 100).toExponential(1)}`,
-    );
-
-    // «Золотий» сценарій: сила кожного треку пропорційна індексу, і людина
-    // завжди бере сильніший. Так виходить ~9:1 — саме та межа, де тест має
-    // спинитись на 10 парах, а не тягнути добивку.
-    const q = boot();
-    q.$("#startBtn").click();
-    let n = 0;
-    while (!q.$("#duel").hidden && n++ < 40) {
-      // завжди беремо трек того самого альбому — виходить 10:0 і тест
-      // має спинитись одразу після першого кола
-      const side =
-        q.$("#trackAAlbum").textContent === "OCTANE" ? "#trackA" : "#trackB";
-      q.$(side).click();
-      await sleep(160);
-    }
-    const count = parseInt(q.$("#verdict").textContent, 10);
-    P(
-      "F",
-      "F5",
-      "10:0 — тест спиняється на 10 парах, без добивки",
-      count === 10,
-      `${count} пар`,
-    );
-
-    P(
-      "F",
-      "F6",
-      "Довірчий інтервал показано у відсотках",
-      /від \d+% до \d+%/.test(q.$("#resultLede").textContent),
-      q.$("#resultLede").textContent.slice(0, 80),
+      "Ймовірність монотонна за різницею сил",
+      M.winChance(1, 0) > M.winChance(0.2, 0) && M.winChance(0, 1) < 0.5,
+      "більша різниця → більша впевненість",
     );
   }
 

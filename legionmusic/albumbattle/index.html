@@ -148,10 +148,7 @@
             </div>
           </div>
           <p class="counter" id="counter" aria-live="polite">1 / 10</p>
-          <p class="proof-line" id="proofLine" aria-live="polite"></p>
         </div>
-
-        <p class="why-more" id="whyMore" hidden></p>
 
         <div class="pair">
           <div class="track-wrap">
@@ -215,7 +212,7 @@
 
         <div class="duel-actions">
           <button class="btn btn-tie" id="tieBtn">
-            <span aria-hidden="true">≈</span> Обидва однакові
+            <span aria-hidden="true">≈</span> Нічия
           </button>
         </div>
 
@@ -238,6 +235,12 @@
         <p class="verdict" id="verdict"></p>
 
         <div class="closest" id="closest" hidden></div>
+
+        <div class="tracks" id="tracks">
+          <h3>Рейтинг треків</h3>
+          <p class="tracks-sub" id="trackTop"></p>
+          <ol class="track-list" id="trackList"></ol>
+        </div>
 
         <div class="row">
           <button class="btn btn-primary" id="shareBtn">

@@ -79,9 +79,9 @@ async function play(w, plan) {
     const $ = await play(w, ["OCTANE"]);
     R(
       "S01",
-      "10:0 дає «перемагає» і 100%",
-      $("#resultTitle").textContent.includes("перемагає") &&
-        $(".board-pct").textContent.startsWith("100"),
+      "10:0 — названо переможця з упевненістю ≥ 90%",
+      /сильніший/.test($("#resultTitle").textContent) &&
+        parseInt($(".board-pct").textContent, 10) >= 90,
       $("#resultTitle").textContent + " | " + $("#resultLede").textContent,
     );
   }
@@ -105,8 +105,9 @@ async function play(w, plan) {
     ]);
     R(
       "S02",
-      "6:7 не оголошує перемогу",
-      $("#resultTitle").textContent === "Різниці не доведено",
+      "6:7 — переможець є, але перевага слабка (< 75%)",
+      /сильніший/.test($("#resultTitle").textContent) &&
+        parseInt($(".board-pct").textContent, 10) < 75,
       $("#resultTitle").textContent + " | " + $("#resultLede").textContent,
     );
   }
@@ -128,12 +129,13 @@ async function play(w, plan) {
     ]);
     R(
       "S03",
-      "10:1 — перемога",
-      $("#resultTitle").textContent.includes("перемагає"),
+      "10:1 — переможець з упевненістю ≥ 85%",
+      /сильніший/.test($("#resultTitle").textContent) &&
+        parseInt($(".board-pct").textContent, 10) >= 85,
       $("#resultTitle").textContent + " | " + $("#resultLede").textContent,
     );
   }
-  // S04 нічия важить рівно 0.5 — перевіряємо формулу, а не число пар
+  // S04 нічиї не вигадують перевагу
   {
     const w = boot();
     const $ = await play(w, [
@@ -151,19 +153,12 @@ async function play(w, plan) {
       "tie",
       "tie",
     ]);
-    const verdict = $("#verdict").textContent;
-    const pairs = parseInt(verdict, 10);
-    const ties = parseInt((verdict.match(/(\d+) нічи/) || [0, 0])[1], 10);
-    const [a, b] = (verdict.match(/перемоги (\d+):(\d+)/) || [0, 0, 0]).slice(
-      1,
-    );
-    const want = Math.round(((+a + ties * 0.5) / pairs) * 100);
-    const got = parseInt($(".board-pct").textContent, 10);
+    const pct = parseInt($(".board-pct").textContent, 10);
     R(
       "S04",
-      "Нічия важить 0.5: відсоток = (перемоги + нічиї×0.5) / пари",
-      got === want,
-      `${a} пер., ${ties} ніч. з ${pairs} → треба ${want}%, на екрані ${got}%`,
+      "3 перемоги + 13 нічиїх → перевага помірна, не «впевнена»",
+      pct > 50 && pct < 90,
+      `${pct}% | ${$("#resultTitle").textContent}`,
     );
   }
   // S05 нічия не потрапляє в «перемоги», але входить у відсоток із вагою 0.5
