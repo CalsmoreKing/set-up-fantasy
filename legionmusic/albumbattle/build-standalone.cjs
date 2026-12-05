@@ -19,6 +19,13 @@ const path = require("path");
 const ROOT = __dirname;
 const OUT = path.join(ROOT, "duel.html");
 
+// Попередження для того, хто відкрив цей файл без JavaScript (швидкий
+// перегляд «Файлів» на iPhone показує саме його одним рядком). Коментар — єдине,
+// що там видно, тому тримаємо його коротким і дієвим.
+const WARNING =
+  "Якщо ти бачиш лише цей рядок — натисни «Поділитися» → «Відкрити в Safari». " +
+  "Швидкий перегляд файлів на iPhone не запускає JavaScript, тому сторінка без нього порожня.";
+
 const read = (name) => fs.readFileSync(path.join(ROOT, name), "utf8");
 const mime = (file) =>
   file.endsWith(".jpg") || file.endsWith(".jpeg")
@@ -44,8 +51,8 @@ let html = read("index.html");
 // 1. CSS: зовнішній <link> → <style>, з data URI для картинок
 const css = inlineAssets(read("styles.css"));
 html = html.replace(
-  /<link rel="stylesheet" href="styles\.css[^"]*"\s*\/?>/,
-  () => `<style>\n${css}\n</style>`,
+  /<link rel="stylesheet" href="styles\.css[^"]*"\s*\/?>[\s\S]*?/,
+  () => `<style>\n${css}\n</style>\n    <!-- ${WARNING} -->\n    `,
 );
 
 // 2. JS: два <script src> → один вбудований блок у тому ж порядку
@@ -62,6 +69,9 @@ html = inlineAssets(html);
 
 // 4. preconnect до Apple на file:// нешкідливий, але й непотрібний — лишаємо:
 //    він не заважає і прискорює завантаження обкладинок, коли мережа є.
+
+// у збірці попередження-коментар уже є, окремий <noscript> зайвий
+html = html.replace(/<noscript>[\s\S]*?<\/noscript>\s*/g, "");
 
 const leftover = html.match(/(?:src|href)="(?!data:|#|https?:)[^"]+"/g);
 if (leftover) {

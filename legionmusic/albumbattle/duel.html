@@ -1259,7 +1259,48 @@ a {
   }
 }
 
+/* ── Без JavaScript ───────────────────────── */
+/* Швидкий перегляд на iPhone не виконує скриптів: сторінка має не бути
+   порожньою, а показати, чому так і що натиснути. */
+.nojs {
+  max-width: 58ch;
+  margin: 24px auto;
+  padding: 20px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  text-align: left;
+}
+
+.nojs h2 {
+  margin: 0 0 10px;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+.nojs p,
+.nojs li {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+}
+
+.nojs ol {
+  margin: 10px 0;
+  padding-left: 20px;
+}
+
+.nojs li + li {
+  margin-top: 6px;
+}
+
+.nojs b {
+  color: var(--fg);
+}
+
 </style>
+    <!-- Якщо ти бачиш лише цей рядок — натисни «Поділитися» → «Відкрити в Safari». Швидкий перегляд файлів на iPhone не запускає JavaScript, тому сторінка без нього порожня. -->
+    
   </head>
   <body>
     <header class="nav">
@@ -1291,6 +1332,7 @@ a {
                 placeholder="Перший альбом"
                 aria-label="Перший альбом"
                 list="albumOptions"
+                value="Don Toliver — OCTANE"
               />
             </label>
             <div class="meta" id="metaA" aria-live="polite"></div>
@@ -1310,6 +1352,7 @@ a {
                 placeholder="Другий альбом"
                 aria-label="Другий альбом"
                 list="albumOptions"
+                value="Don Toliver — NITROUS"
               />
             </label>
             <div class="meta" id="metaB" aria-live="polite"></div>
@@ -1486,7 +1529,6 @@ a {
       <span>Дуель</span>
     </footer>
 
-    <noscript><p class="hint">Для тесту потрібен JavaScript.</p></noscript>
     <script>
 /* Каталог альбомів.
    tracks: рядок — назва; { t, f } — назва + гостьовий артист.

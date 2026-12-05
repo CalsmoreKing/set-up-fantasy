@@ -1225,3 +1225,42 @@ a {
     color: var(--fg);
   }
 }
+
+/* ── Без JavaScript ───────────────────────── */
+/* Швидкий перегляд на iPhone не виконує скриптів: сторінка має не бути
+   порожньою, а показати, чому так і що натиснути. */
+.nojs {
+  max-width: 58ch;
+  margin: 24px auto;
+  padding: 20px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  text-align: left;
+}
+
+.nojs h2 {
+  margin: 0 0 10px;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+.nojs p,
+.nojs li {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+}
+
+.nojs ol {
+  margin: 10px 0;
+  padding-left: 20px;
+}
+
+.nojs li + li {
+  margin-top: 6px;
+}
+
+.nojs b {
+  color: var(--fg);
+}
