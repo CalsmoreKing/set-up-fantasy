@@ -137,7 +137,9 @@ w.scrollTo = () => {};
     "можна виділити й скопіювати вручну",
   );
 
-  // Z11—Z14: iPhone-версія (data:-адреса — єдиний шлях, що запускає скрипти)
+  // Z11—Z15: iPhone-версія. Головна вимога — жодного скрипта:
+  // у перегляді файлів на iOS скрипти не виконуються, тому кнопка зі
+  // скриптом мовчить. Посилання працює завжди.
   {
     const iphone = ROOT + "duel-iphone.html";
     const exists = fs.existsSync(iphone);
@@ -150,40 +152,46 @@ w.scrollTo = () => {};
 
     if (exists) {
       const page = fs.readFileSync(iphone, "utf8");
-      const payload = (page.match(/var B64 = "([A-Za-z0-9+/=]+)"/) || [])[1];
+      const doc = new JSDOM(page, {
+        runScripts: "outside-only",
+        url: "file:///x/",
+      }).window.document;
+      const link = doc.getElementById("go");
+      const href = link ? link.getAttribute("href") : "";
+      const payload = href.split("base64,")[1] || "";
       const own = fs.readFileSync(ROOT + "duel.html", "utf8");
-      const decoded = payload
-        ? Buffer.from(payload, "base64").toString("utf8")
-        : "";
 
       R(
         "Z12",
-        "Вантаж розпаковується у duel.html байт-в-байт",
-        !!payload && decoded === own,
-        payload ? `${Math.round(payload.length / 1024)} КБ base64` : "немає",
+        "У файлі НУЛЬ скриптів — інакше на iOS він мовчить",
+        doc.querySelectorAll("script").length === 0,
+        `скриптів: ${doc.querySelectorAll("script").length}`,
       );
 
       R(
         "Z13",
-        "Увесь вантаж — чистий base64, без лапок і пробілів",
-        !!payload && /^[A-Za-z0-9+/=]+$/.test(payload),
-        "перевірено символи",
+        "Кнопка — звичайне посилання на data:-адресу, не <button>",
+        !!link &&
+          link.tagName === "A" &&
+          href.startsWith("data:text/html;charset=utf-8;base64,"),
+        link ? link.tagName : "немає посилання",
       );
 
-      // те, що Safari отримає з data:-адреси, має бути робоча сторінка
-      const inner = new JSDOM(decoded, {
-        runScripts: "dangerously",
-        url: "https://x.test/",
-      });
-      await sleep(400);
-      const d = inner.window.document;
       R(
         "Z14",
-        "Сторінка з data:-адреси жива: банер зник, старт активний",
-        !d.getElementById("bootWarn") && !d.querySelector("#startBtn").disabled,
-        `банера немає: ${!d.getElementById("bootWarn")}`,
+        "Адреса розпаковується у duel.html байт-в-байт",
+        !!payload && Buffer.from(payload, "base64").toString("utf8") === own,
+        payload ? `${Math.round(payload.length / 1024)} КБ base64` : "немає",
       );
-      inner.window.close();
+
+      R(
+        "Z15",
+        "В адресі лише base64-символи (лапки й пробіли її б зламали)",
+        !doc.querySelector("#manual")
+          ? false
+          : /^[A-Za-z0-9+/=]+$/.test(payload),
+        "перевірено символи",
+      );
     }
   }
 

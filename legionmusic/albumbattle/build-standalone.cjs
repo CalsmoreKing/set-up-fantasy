@@ -85,6 +85,13 @@ html = html.replace(/<noscript>[\s\S]*?<\/noscript>\s*/g, "");
  */
 function buildIphone() {
   const payload = Buffer.from(html, "utf8").toString("base64");
+  const dataUrl = "data:text/html;charset=utf-8;base64," + payload;
+  const size = Math.round(html.length / 1024);
+
+  // Кнопка тут без JavaScript: це звичайне посилання на data:-адресу.
+  // Раніше я робив <button> зі скриптом — і це була та сама помилка, що й
+  // раніше: у перегляді файлів скрипт не запускається, тож кнопка мовчала.
+  // Посилання працює завжди, бо для нього скрипт не потрібен.
   const page = `<!doctype html>
 <html lang="uk">
   <head>
@@ -101,68 +108,72 @@ function buildIphone() {
       }
       h1 { font-size: 21px; margin: 0 0 10px; }
       p { color: #b6b6bd; font-size: 15px; }
-      button {
-        display: block; width: 100%; padding: 17px 18px; margin: 18px 0 10px;
-        font-size: 17px; font-weight: 650; border: 0; border-radius: 14px;
-        background: #f2f2f4; color: #0b0b0c;
+      .go {
+        display: block; width: 100%; box-sizing: border-box;
+        padding: 18px; margin: 18px 0 12px; text-align: center;
+        font-size: 17px; font-weight: 650; text-decoration: none;
+        border-radius: 14px; background: #f2f2f4; color: #0b0b0c;
       }
-      button:active { opacity: 0.75; }
+      .go:active { opacity: 0.75; }
       ol { padding-left: 20px; color: #b6b6bd; font-size: 15px; }
       li + li { margin-top: 6px; }
       .note {
         padding: 12px 14px; border-left: 3px solid #d9a300;
         background: #33290a; color: #f6e7b4; border-radius: 8px; font-size: 14px;
       }
+      details { margin-top: 14px; font-size: 14px; color: #b6b6bd; }
+      summary { cursor: pointer; }
+      textarea {
+        width: 100%; box-sizing: border-box; height: 110px; margin-top: 10px;
+        font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 10px; border-radius: 10px; border: 1px solid #3a3a40;
+        background: #17171a; color: #d8d8dd;
+      }
       @media (prefers-color-scheme: light) {
         body { background: #fff; color: #111; }
-        p, ol { color: #56565e; }
-        button { background: #111; color: #fff; }
+        p, ol, details { color: #56565e; }
+        .go { background: #111; color: #fff; }
+        textarea { background: #f4f4f6; color: #222; border-color: #d6d6dc; }
+        .note { background: #fff6d8; color: #3a2d00; }
       }
     </style>
   </head>
   <body>
-    <h1>Один дотик — і Дуель відкриється</h1>
+    <h1>Торкнись посилання — Дуель відкриється</h1>
     <p>
-      Safari на iPhone не відкриває локальні файли: у «Файлах» є лише
-      попередній перегляд, а він не виконує скриптів. Тому ця сторінка
-      перетворює себе на адресу, яку Safari вже відкриває правильно.
+      Звичайний файл на iPhone не запускає скриптів, а Safari локальні файли не
+      відкриває. Тому «Дуель» тут лежить як адреса: торкнись її — Safari
+      відкриє сторінку вже по-справжньому, зі звуком і кнопками.
     </p>
-    <button id="go" type="button">Відкрити Дуель</button>
-    <p class="note">
-      Якщо кнопка не спрацює — другий шлях: у «Файлах» увімкни
-      «Швидкі дії» → «Base64», потім встав вміст у Safari як
-      <code>data:text/html;base64,…</code>. Але спершу спробуй кнопку.
-    </p>
+
+    <a class="go" id="go" href="${dataUrl}">Відкрити Дуель (${size} КБ)</a>
+
     <ol>
-      <li>Натисни кнопку вище.</li>
-      <li>Якщо Safari попросить дозволу — дозволь відкрити адресу.</li>
+      <li>Торкнись посилання вище.</li>
+      <li>Якщо Safari запитає дозвіл — дозволь відкрити адресу.</li>
       <li>Далі все як звичайно: обери пару, слухай, відповідай.</li>
     </ol>
-    <script>
-      (function () {
-        var B64 = "${payload}";
-        function openIt() {
-          // Вантаж — уже base64 від байтів UTF-8, тому декодувати його назад
-          // у текст не треба: Safari сам прочитає base64 як UTF-8.
-          // atob лише перевіряє, що дані цілі, і показує розмір.
-          var size = 0;
-          var CHUNK = 32768;
-          for (var i = 0; i < B64.length; i += CHUNK) {
-            size += atob(B64.slice(i, i + CHUNK)).length;
-          }
-          document.getElementById("go").textContent =
-            "Відкрити Дуель (" + Math.round(size / 1024) + " КБ)";
-          location.href = "data:text/html;charset=utf-8;base64," + B64;
-        }
-        document.getElementById("go").addEventListener("click", openIt);
-      })();
-    </script>
+
+    <p class="note">
+      Не відкрилось? Тоді цей перегляд не дає навіть переходити за посиланнями.
+      Скинь цей файл у Telegram «Збережене» і відкрий там — або напиши мені,
+      і я зроблю інакше.
+    </p>
+
+    <details>
+      <summary>Запасний шлях: скопіювати адресу вручну</summary>
+      <p>
+        Натисни в полі нижче, виділи все й скопіюй. Далі відкрий Safari, встав
+        це в рядок адреси й натисни «Перейти».
+      </p>
+      <textarea id="manual" readonly>${dataUrl}</textarea>
+    </details>
   </body>
 </html>
 `;
   fs.writeFileSync(path.join(ROOT, "duel-iphone.html"), page, "utf8");
   console.log(`\niPhone-версія → duel-iphone.html`);
-  console.log(`  розмір: ${Math.round(page.length / 1024)} КБ`);
+  console.log(`  розмір: ${Math.round(page.length / 1024)} КБ (без скриптів)`);
 }
 
 const leftover = html.match(/(?:src|href)="(?!data:|#|https?:)[^"]+"/g);
