@@ -137,6 +137,56 @@ w.scrollTo = () => {};
     "можна виділити й скопіювати вручну",
   );
 
+  // Z11—Z14: iPhone-версія (data:-адреса — єдиний шлях, що запускає скрипти)
+  {
+    const iphone = ROOT + "duel-iphone.html";
+    const exists = fs.existsSync(iphone);
+    R(
+      "Z11",
+      "duel-iphone.html збирається разом із duel.html",
+      exists,
+      exists ? `${Math.round(fs.statSync(iphone).size / 1024)} КБ` : "немає",
+    );
+
+    if (exists) {
+      const page = fs.readFileSync(iphone, "utf8");
+      const payload = (page.match(/var B64 = "([A-Za-z0-9+/=]+)"/) || [])[1];
+      const own = fs.readFileSync(ROOT + "duel.html", "utf8");
+      const decoded = payload
+        ? Buffer.from(payload, "base64").toString("utf8")
+        : "";
+
+      R(
+        "Z12",
+        "Вантаж розпаковується у duel.html байт-в-байт",
+        !!payload && decoded === own,
+        payload ? `${Math.round(payload.length / 1024)} КБ base64` : "немає",
+      );
+
+      R(
+        "Z13",
+        "Увесь вантаж — чистий base64, без лапок і пробілів",
+        !!payload && /^[A-Za-z0-9+/=]+$/.test(payload),
+        "перевірено символи",
+      );
+
+      // те, що Safari отримає з data:-адреси, має бути робоча сторінка
+      const inner = new JSDOM(decoded, {
+        runScripts: "dangerously",
+        url: "https://x.test/",
+      });
+      await sleep(400);
+      const d = inner.window.document;
+      R(
+        "Z14",
+        "Сторінка з data:-адреси жива: банер зник, старт активний",
+        !d.getElementById("bootWarn") && !d.querySelector("#startBtn").disabled,
+        `банера немає: ${!d.getElementById("bootWarn")}`,
+      );
+      inner.window.close();
+    }
+  }
+
   console.log(
     "\n" +
       (log.some((l) => !l.pass)

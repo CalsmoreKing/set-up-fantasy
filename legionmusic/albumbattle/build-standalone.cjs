@@ -22,9 +22,11 @@ const OUT = path.join(ROOT, "duel.html");
 // Попередження для того, хто відкрив цей файл без JavaScript (швидкий
 // перегляд «Файлів» на iPhone показує саме його одним рядком). Коментар — єдине,
 // що там видно, тому тримаємо його коротким і дієвим.
+// Перевірено: на iOS 18+ Safari взагалі не відкриває локальні файли, а пункту
+// «Відкрити в Safari» у «Файлах» більше немає. Тому в звичайній збірці
+// попередження веде на окремий файл duel-iphone.html.
 const WARNING =
-  "Якщо ти бачиш лише цей рядок — натисни «Поділитися» → «Відкрити в Safari». " +
-  "Швидкий перегляд файлів на iPhone не запускає JavaScript, тому сторінка без нього порожня.";
+  "iPhone? Відкрий duel-iphone.html — звичайний файл там не запускає скриптів.";
 
 const read = (name) => fs.readFileSync(path.join(ROOT, name), "utf8");
 const mime = (file) =>
@@ -60,8 +62,7 @@ const data = read("data.js");
 const app = read("app.js");
 html = html.replace(
   /<script src="data\.js[^"]*"><\/script>\s*<script src="app\.js[^"]*"><\/script>/,
-  () =>
-    `<script>\n${data}\n</script>\n<script>\n${app}\n</script>`,
+  () => `<script>\n${data}\n</script>\n<script>\n${app}\n</script>`,
 );
 
 // 3. іконки в <head> теж мають стати data URI
@@ -72,6 +73,97 @@ html = inlineAssets(html);
 
 // у збірці попередження-коментар уже є, окремий <noscript> зайвий
 html = html.replace(/<noscript>[\s\S]*?<\/noscript>\s*/g, "");
+
+/* ── iPhone-версія ────────────────────────────────────────────────────────
+ * На iOS Safari не відкриває локальні файли взагалі (ні file://, ні через
+ * «Поділитися» → «Відкрити в Safari» — цього пункту вже немає). Єдиний шлях,
+ * який справді запускає скрипт: data:-адреса в Safari.
+ *
+ * Тому ця збірка — крихітна сторінка, яка вміє перетворити себе саму на
+ * data:URL і відкрити. Уся «Дуель» лежить усередині як base64 (безпечніше,
+ * ніж екранування лапок у JS-рядку).
+ */
+function buildIphone() {
+  const payload = Buffer.from(html, "utf8").toString("base64");
+  const page = `<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Дуель — відкрити на iPhone</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0; padding: 20px 18px 40px; max-width: 560px;
+        margin-left: auto; margin-right: auto;
+        font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0b0b0c; color: #f2f2f4;
+      }
+      h1 { font-size: 21px; margin: 0 0 10px; }
+      p { color: #b6b6bd; font-size: 15px; }
+      button {
+        display: block; width: 100%; padding: 17px 18px; margin: 18px 0 10px;
+        font-size: 17px; font-weight: 650; border: 0; border-radius: 14px;
+        background: #f2f2f4; color: #0b0b0c;
+      }
+      button:active { opacity: 0.75; }
+      ol { padding-left: 20px; color: #b6b6bd; font-size: 15px; }
+      li + li { margin-top: 6px; }
+      .note {
+        padding: 12px 14px; border-left: 3px solid #d9a300;
+        background: #33290a; color: #f6e7b4; border-radius: 8px; font-size: 14px;
+      }
+      @media (prefers-color-scheme: light) {
+        body { background: #fff; color: #111; }
+        p, ol { color: #56565e; }
+        button { background: #111; color: #fff; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Один дотик — і Дуель відкриється</h1>
+    <p>
+      Safari на iPhone не відкриває локальні файли: у «Файлах» є лише
+      попередній перегляд, а він не виконує скриптів. Тому ця сторінка
+      перетворює себе на адресу, яку Safari вже відкриває правильно.
+    </p>
+    <button id="go" type="button">Відкрити Дуель</button>
+    <p class="note">
+      Якщо кнопка не спрацює — другий шлях: у «Файлах» увімкни
+      «Швидкі дії» → «Base64», потім встав вміст у Safari як
+      <code>data:text/html;base64,…</code>. Але спершу спробуй кнопку.
+    </p>
+    <ol>
+      <li>Натисни кнопку вище.</li>
+      <li>Якщо Safari попросить дозволу — дозволь відкрити адресу.</li>
+      <li>Далі все як звичайно: обери пару, слухай, відповідай.</li>
+    </ol>
+    <script>
+      (function () {
+        var B64 = "${payload}";
+        function openIt() {
+          // Вантаж — уже base64 від байтів UTF-8, тому декодувати його назад
+          // у текст не треба: Safari сам прочитає base64 як UTF-8.
+          // atob лише перевіряє, що дані цілі, і показує розмір.
+          var size = 0;
+          var CHUNK = 32768;
+          for (var i = 0; i < B64.length; i += CHUNK) {
+            size += atob(B64.slice(i, i + CHUNK)).length;
+          }
+          document.getElementById("go").textContent =
+            "Відкрити Дуель (" + Math.round(size / 1024) + " КБ)";
+          location.href = "data:text/html;charset=utf-8;base64," + B64;
+        }
+        document.getElementById("go").addEventListener("click", openIt);
+      })();
+    </script>
+  </body>
+</html>
+`;
+  fs.writeFileSync(path.join(ROOT, "duel-iphone.html"), page, "utf8");
+  console.log(`\niPhone-версія → duel-iphone.html`);
+  console.log(`  розмір: ${Math.round(page.length / 1024)} КБ`);
+}
 
 const leftover = html.match(/(?:src|href)="(?!data:|#|https?:)[^"]+"/g);
 if (leftover) {
@@ -85,3 +177,5 @@ console.log("готово →", path.relative(process.cwd(), OUT));
 console.log("  розмір:", kb(fs.statSync(OUT).size));
 console.log("  вбудовано: styles.css, data.js, app.js, assets/*");
 console.log("  зовнішнє:  обкладинки та уривки з CDN Apple");
+
+buildIphone();
