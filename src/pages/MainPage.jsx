@@ -395,6 +395,111 @@ export default function MainPage() {
     }
   }
 
+  async function recalculateCurrentQualifying() {
+    if (!isAdmin || sessionType !== 'qual' || !currentStage || !currentSession || currentSession.archive_preview) return
+    const actionMessage = IS_PREVIEW_DEPLOYMENT
+      ? `Виконати сухий прогін лише кваліфікації ${currentStage.name}? Записи прогнозів і бали не зміняться в робочій базі.`
+      : `Перерахувати лише кваліфікацію ${currentStage.name}? Оновляться тільки кваліфікаційні бали. Гонка, спринт і бонуси не зміняться. Для гравців без рядка буде створено явний порожній запис.`
+    if (!window.confirm(actionMessage)) return
+    setStageRecalcReport(null)
+    setRecalculatingStage(true)
+    let recalcPhase = 'завантаження кваліфікаційної сесії'
+    try {
+      const [sessionResult, assignmentsResult, changesResult] = await Promise.all([
+        supabase.from('sessions').select('*').eq('id',currentSession.id).single(),
+        supabase.from('qual_assignments').select(`id,player_id,session_id,score,pole_pick,${QUALIFYING_PILOT_COLUMNS}`).eq('session_id',currentSession.id),
+        supabase.from('stage_pilot_substitutions').select('*').eq('stage_id',currentStage.id).eq('is_active',true),
+      ])
+      if (sessionResult.error) throw sessionResult.error
+      if (assignmentsResult.error) throw assignmentsResult.error
+      if (changesResult.error) throw changesResult.error
+      const session = sessionResult.data
+      if (session.type !== 'qual') throw new Error('Обраний запис не є сесією кваліфікації.')
+      const savedAssignments = assignmentsResult.data || []
+      if (session.committed && savedAssignments.some(row=>row.score===null)) {
+        throw new Error('У зарахованій кваліфікації є записи без попередньо збереженого бала; потрібна ручна звірка перед перерахунком.')
+      }
+      if (!session.committed && savedAssignments.some(row=>(Number(row.score)||0)!==0)) {
+        throw new Error('У незарахованій кваліфікації вже є ненульові бали; потрібна ручна звірка перед зарахуванням.')
+      }
+      const changes = changesResult.data || []
+      const normalizedResults = normalizeStageResults(session.results || {},changes)
+      const results = resultsList(normalizedResults)
+      const required = Number(currentStage.sort_order) < 7 ? 1 : 3
+      const positions = Object.keys(normalizedResults).map(Number).sort((a,b)=>a-b)
+      if (results.length < required || !positions.slice(0,required).every((position,index)=>position===index+1)) {
+        throw new Error(`Для підрахунку кваліфікації потрібні ${required} послідовні офіційні позиції.`)
+      }
+
+      let assignments = assignmentsResult.data || []
+      const existingPlayerIds = new Set(assignments.map(row=>row.player_id))
+      const blankRows = players.filter(player=>!existingPlayerIds.has(player.id)).map(player=>({
+        session_id:session.id,
+        player_id:player.id,
+        ...Object.fromEntries(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>[
+          [`pilot_${index+1}`,''],[`pred_pos_${index+1}`,null],
+        ]).flat()),
+        score:0,
+      }))
+      if (blankRows.length) {
+        recalcPhase = 'збереження явних порожніх записів'
+        if (IS_PREVIEW_DEPLOYMENT) {
+          const previews = blankRows.map(row=>({...row,id:`preview-${session.id}-${row.player_id}`,preview_draft:true}))
+          previews.forEach(row=>rememberPreviewDraft('qual_assignments',row))
+          assignments=[...assignments,...previews]
+        } else {
+          const {data,error}=await supabase.from('qual_assignments').upsert(blankRows,{onConflict:'session_id,player_id'}).select(`id,player_id,session_id,score,pole_pick,${QUALIFYING_PILOT_COLUMNS}`)
+          if(error) throw error
+          assignments=[...assignments,...(data||[])]
+        }
+      }
+
+      recalcPhase = 'підрахунок лише кваліфікаційних прогнозів'
+      const qualScores=assignments.map(row=>{
+        const slotFields=Object.fromEntries(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>[
+          [`pilot_${index+1}`,normalizeStageDriver(row[`pilot_${index+1}`],changes)],
+          [`pred_pos_${index+1}`,row[`pred_pos_${index+1}`]],
+        ]).flat())
+        const normalized={...row,pole_pick:normalizeStageDriver(row.pole_pick,changes),...slotFields}
+        const {total}=calcQualAssignmentScore(normalized,results,currentStage.sort_order,currentStage.key)
+        return {id:row.id,score:total,scored_input:{pole_pick:normalized.pole_pick||'',...slotFields}}
+      })
+      const report=assignments.map(row=>({
+        player:players.find(player=>player.id===row.player_id)?.name||'—',
+        points:qualScores.find(score=>score.id===row.id)?.score||0,
+      }))
+      if (IS_PREVIEW_DEPLOYMENT) {
+        setStageRecalcReport({stageName:currentStage.name,report:[{type:'qual',scores:report}],dryRun:true,qualifyingOnly:true})
+        setCommitMsg(`🧪 Сухий прогін лише кваліфікації ${currentStage.name} завершено; робочу базу не змінено.`)
+        return
+      }
+      recalcPhase = 'атомарне збереження балів кваліфікації'
+      const {error}=await supabase.rpc('apply_session_scores',{
+        p_session_id:session.id,
+        p_forecast_scores:[],
+        p_qual_scores:qualScores,
+        p_is_recalculation:Boolean(session.committed),
+      })
+      if(error) throw error
+      const {error:auditError}=await supabase.from('audit_log').insert({
+        action:'recalculate_qualifying_session',
+        actor:me?.name||user?.email||'Адміністратор',
+        details:{stage:currentStage.key,stage_name:currentStage.name,session_id:session.id,qualifying_only:true,blank_rows_created:blankRows.length,report,actor_name:me?.name||null,actor_email:user?.email||null,actor_user_id:user?.id||null},
+      })
+      if(auditError) console.error('Не вдалося записати звіт кваліфікації в журнал:',auditError)
+      setStageRecalcReport({stageName:currentStage.name,report:[{type:'qual',scores:report}],qualifyingOnly:true})
+      setCommitMsg(`✓ ${currentStage.name}: перераховано лише кваліфікацію; збережено ${report.length} записів, зокрема ${blankRows.length} порожніх.`)
+      setSessions(previous=>({...previous,qual:{...session,is_locked:true,committed:true,committed_at:session.committed_at||new Date().toISOString()}}))
+      setQualAssign(Object.fromEntries(assignments.map(row=>[row.player_id,row])))
+      loadFormData(players).then(setFormData)
+    } catch(error) {
+      console.error(`Перерахунок кваліфікації ${currentStage.name}: помилка на етапі «${recalcPhase}»`,error)
+      setCommitMsg(`⚠ Перерахунок кваліфікації ${currentStage.name} скасовано на етапі «${recalcPhase}»: ${error.message||error}`)
+    } finally {
+      setRecalculatingStage(false)
+    }
+  }
+
   async function recalculateCurrentStage() {
     if (!isAdmin || !currentStage || currentSession?.archive_preview) return
     const { data:stageSessions, error:sessionError } = await supabase.from('sessions').select('*').eq('stage_id',currentStage.id)
@@ -550,7 +655,7 @@ export default function MainPage() {
             закр. {deadlineDate.toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
           </span>
         )}
-        {isAdmin && currentStage && <button type="button" className="btn btn-ghost stage-recalc-btn" onClick={recalculateCurrentStage} disabled={recalculatingStage || !currentSession || Boolean(currentSession.archive_preview)} title={IS_PREVIEW_DEPLOYMENT ? `Сухий прогін зарахованих сесій етапу ${currentStage.name}; без запису в базу` : `Перерахувати всі зараховані сесії етапу ${currentStage.name}`} aria-label={`${IS_PREVIEW_DEPLOYMENT?'Перевірити':'Перерахувати'} ГП ${currentStage.name}`} style={{fontSize:9,padding:'7px 9px',whiteSpace:'nowrap'}}>{recalculatingStage ? 'Перераховую…' : IS_PREVIEW_DEPLOYMENT ? '🧪 ПЕРЕВІРИТИ ЦЕЙ ГП' : '↻ ПЕРЕРАХУВАТИ ЦЕЙ ГП'}</button>}
+        {isAdmin && currentStage && <button type="button" className="btn btn-ghost stage-recalc-btn" onClick={sessionType==='qual'?recalculateCurrentQualifying:recalculateCurrentStage} disabled={recalculatingStage || !currentSession || Boolean(currentSession.archive_preview)} title={sessionType==='qual' ? (IS_PREVIEW_DEPLOYMENT ? `Сухий прогін лише кваліфікації ${currentStage.name}; без запису в базу` : `Перерахувати лише кваліфікацію ${currentStage.name} і зберегти порожні записи`) : (IS_PREVIEW_DEPLOYMENT ? `Сухий прогін зарахованих сесій етапу ${currentStage.name}; без запису в базу` : `Перерахувати всі зараховані сесії етапу ${currentStage.name}`)} aria-label={`${IS_PREVIEW_DEPLOYMENT?'Перевірити':'Перерахувати'} ${sessionType==='qual'?'лише кваліфікацію':'ГП'} ${currentStage.name}`} style={{fontSize:9,padding:'7px 9px',whiteSpace:'nowrap'}}>{recalculatingStage ? 'Перераховую…' : sessionType==='qual' ? (IS_PREVIEW_DEPLOYMENT?'🧪 ПЕРЕВІРИТИ КВАЛІФІКАЦІЮ':'↻ ЛИШЕ ПЕРЕРАХУВАТИ КВАЛІФІКАЦІЮ') : IS_PREVIEW_DEPLOYMENT ? '🧪 ПЕРЕВІРИТИ ЦЕЙ ГП' : '↻ ПЕРЕРАХУВАТИ ЦЕЙ ГП'}</button>}
       </div>
 
       {stageRecalcReport && (
