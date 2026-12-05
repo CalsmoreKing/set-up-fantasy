@@ -221,7 +221,6 @@ function erf(x) {
     p = 0.3275911;
   const t = 1 / (1 + p * x);
   const y =
-    1 -
-    ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+    1 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
   return s * y;
 }
