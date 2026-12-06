@@ -3,7 +3,7 @@ import { PILOTS } from '../lib/supabase'
 import { parseOvertakeWinners } from '../lib/scoring'
 
 export default function DragResults({
-  session, isAdmin, onUpdate,
+  session, isAdmin, onUpdate, editable,
   slotsCount = 22, showSpecials = false,
   title, podiumCount = 3, isSprint = false, driverOptions = PILOTS
 }) {
@@ -16,11 +16,13 @@ export default function DragResults({
   const [dragOver,  setDragOver]    = useState(null)
   const [selPilot,  setSelPilot]    = useState(null)
 
+  const sessionResultsKey = JSON.stringify(session?.results || {})
   useEffect(() => {
     setLocalSlots(Array.from({length:slotsCount}, (_,i) => (session?.results||{})[i+1] || ''))
     setLocalFl(session?.fl_pilot || '')
     setLocalOv(session?.ov_pilot || '')
-  }, [session, slotsCount])
+  }, [session?.id, sessionResultsKey, session?.fl_pilot, session?.ov_pilot, slotsCount])
+  const canEdit = editable ?? isAdmin
 
   function save(newSlots, newFl, newOv) {
     const res = {}
@@ -85,7 +87,7 @@ export default function DragResults({
   const used = new Set(localSlots.filter(Boolean))
 
   // ── READ-ONLY ──────────────────────────────────
-  if (!isAdmin) {
+  if (!canEdit) {
     return (
       <>
         <div className="section-label">{title}</div>

@@ -1115,3 +1115,86 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .rules-page>.rules-section .rules-table{margin:8px 0 10px;min-width:440px}
 .rules-page>.rules-section .rules-table th{font-size:8px;letter-spacing:.8px;padding:8px}
 .rules-page>.rules-section .rules-table td{font-size:11px;padding:8px}
+
+/* Evidence-based qualifying journal */
+.qual-audit-ledger{padding:0 10px 12px}
+.qual-audit-ledger .qual-audit-empty{margin:0;padding:10px;font-size:10px;line-height:1.5}
+.qual-audit-pilot-team li>div span.is-draft{background:#292216;border-color:#574321;color:#f0d39a}
+.qual-audit-stage .qual-audit-blank{font-size:10px;line-height:1.5;letter-spacing:0;color:#a9a9a9}
+.qual-audit-score{margin-top:8px;padding-top:7px;border-top:1px solid #252525;color:#aaa;font-size:9px;line-height:1.5}
+.qual-audit-caveat{margin:0 10px 10px;padding:8px 10px;background:#15130e;border-left:2px solid #9c7934;color:#cfbd94;font-size:9px;line-height:1.5}
+.qual-audit-drafts{margin:0 10px 10px;padding:10px;background:#12110e;border:1px solid #42371e}
+.qual-audit-drafts h5{margin:0 0 8px;color:#e8cb8b;font:700 9px 'Orbitron',sans-serif;letter-spacing:.35px}
+.qual-audit-drafts>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+.qual-audit-drafts article{display:grid;gap:4px;padding:8px;background:#191711;border:1px solid #332b1d;color:#d9cba8;font-size:9px;line-height:1.4}
+.qual-audit-drafts article b{color:#fff;font:700 9px 'Orbitron',sans-serif}
+
+/* Shared, browser-local results sandbox with a compact season standings preview. */
+.actual-results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin: 4px 0 18px;
+}
+.actual-results-panel,
+.live-season-preview {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: linear-gradient(145deg, rgba(255,255,255,.025), rgba(255,255,255,.008));
+}
+.actual-results-panel .divider { display: none; }
+.actual-results-panel .section-label { margin-top: 12px; }
+.live-edit-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid rgba(255,215,0,.18);
+  border-radius: 4px;
+  background: rgba(255,215,0,.035);
+}
+.live-edit-note > div { display: grid; gap: 4px; }
+.live-edit-note strong,
+.live-season-kicker {
+  color: var(--gold);
+  font: 700 9px 'Orbitron', sans-serif;
+  letter-spacing: .8px;
+}
+.live-edit-note span { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.live-edit-note .btn { flex: 0 0 auto; padding: 5px 8px; font-size: 9px; }
+.live-season-preview { display: flex; flex-direction: column; min-height: 0; }
+.live-season-preview > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 9px; border-bottom: 1px solid var(--border); }
+.live-season-preview h2 { margin: 4px 0 0; color: var(--text); font: 700 15px 'Orbitron', sans-serif; letter-spacing: -.2px; }
+.live-preview-status { flex: 0 0 auto; color: var(--muted); font: 700 8px 'Orbitron', sans-serif; letter-spacing: .5px; }
+.live-preview-status.is-live { color: var(--green); }
+.live-preview-privacy { margin: 8px 0 3px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+.live-preview-table-wrap { overflow: auto; flex: 1; min-height: 180px; max-height: 430px; }
+.live-preview-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+.live-preview-table th { position: sticky; top: 0; z-index: 1; padding: 7px 5px; background: #151515; color: var(--muted); text-align: left; font: 700 8px 'Orbitron', sans-serif; letter-spacing: .35px; white-space: nowrap; }
+.live-preview-table td { padding: 6px 5px; border-bottom: 1px solid rgba(255,255,255,.055); color: var(--muted); white-space: nowrap; }
+.live-preview-table tbody tr:nth-child(-n+3) td:first-child { color: var(--gold); font-weight: 700; }
+.live-preview-table .live-preview-player { overflow: hidden; max-width: 150px; color: var(--text); text-overflow: ellipsis; }
+.live-preview-table td:nth-child(4) { font: 700 9px 'Orbitron', sans-serif; }
+.live-preview-table td:last-child { text-align: right; color: var(--text); font: 700 10px 'Orbitron', sans-serif; }
+.live-preview-table td:last-child small { color: var(--green); font-size: 8px; }
+.live-preview-table .movement-up { color: var(--green); }
+.live-preview-table .movement-down { color: #ff7777; }
+.live-preview-footnote { margin: 8px 0 0; color: var(--muted); font-size: 9px; line-height: 1.4; }
+@media (max-width: 900px) {
+  .actual-results-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .actual-results-panel, .live-season-preview { padding: 8px; }
+  .live-preview-table-wrap { max-height: min(430px, 60vh); }
+  .live-season-preview h2 { font-size: 12px; }
+}
+@media (max-width: 520px) {
+  .actual-results-panel, .live-season-preview { padding: 6px; }
+  .live-season-preview h2 { font-size: 13px; }
+  .live-preview-table { font-size: 9px; }
+  .live-preview-table th { font-size: 7px; }
+  .live-preview-table td { padding: 6px 3px; }
+  .live-preview-table .live-preview-player { max-width: 105px; }
+}
