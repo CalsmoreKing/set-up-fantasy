@@ -1184,3 +1184,135 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
   .live-preview-table td { padding: 6px 3px; }
   .live-preview-table .live-preview-player { max-width: 105px; }
 }
+
+/* ── Season-end Hall of Fame landing ───────────────────────────── */
+.season-hall-page {
+  position: relative; z-index: 2; width: 100%; max-width: none; min-height: 100dvh;
+  margin: 0; padding: 24px clamp(18px, 5vw, 76px) 20px;
+  overflow: hidden; isolation: isolate;
+  color: #f5f3ee; background: #050505;
+}
+.season-hall-page::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(140, 102, 34, .13), transparent 40%),
+    radial-gradient(ellipse at 50% 53%, rgba(225, 6, 0, .095), transparent 50%),
+    linear-gradient(180deg, #050505 0%, #090909 55%, #050505 100%);
+}
+.hall-topline { display: flex; align-items: center; gap: 16px; min-height: 40px; max-width: 1320px; margin: 0 auto; }
+.hall-brand { display: flex; align-items: center; gap: 9px; color: #eee; font: 900 10px 'Orbitron', sans-serif; letter-spacing: 2px; }
+.hall-brand-mark { display: grid; width: 30px; height: 30px; place-items: center; color: #050505; background: #e10600; font: 900 10px 'Orbitron', sans-serif; transform: skew(-9deg); }
+.hall-season-tag { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: #aaa; font: 700 8px 'Orbitron', sans-serif; letter-spacing: 1.4px; }
+.hall-season-tag i, .season-2027-status i { width: 6px; height: 6px; border-radius: 50%; background: #efb64c; box-shadow: 0 0 12px rgba(239,182,76,.8); }
+.hall-admin-2027 { padding: 8px 12px; border: 1px solid rgba(225,6,0,.45); color: #f3f0e9; background: rgba(225,6,0,.1); font: 800 9px 'Orbitron', sans-serif; letter-spacing: 1px; cursor: pointer; transition: .2s; }
+.hall-admin-2027 span { margin-left: 7px; color: #e10600; }
+.hall-admin-2027:hover { border-color: #e10600; background: rgba(225,6,0,.2); }
+.hall-hero { max-width: 1320px; margin: clamp(34px, 6vh, 68px) auto 28px; text-align: center; }
+.hall-eyebrow, .hall-section-heading, .hall-place-caption, .hall-stat span, .hall-footer > span, .hall-footer small { font-family: 'Orbitron', sans-serif; font-weight: 700; }
+.hall-eyebrow { color: #c2944d; font-size: 8px; letter-spacing: 3px; }
+.hall-hero h1 { margin: 10px 0 8px; color: #f7f4eb; font: 900 clamp(34px, 5vw, 62px)/1.05 'Orbitron', sans-serif; letter-spacing: 3px; }
+.hall-hero h1 span { color: #e10600; }
+.hall-intro { max-width: 540px; margin: 0 auto; color: #92908c; font-size: 12px; line-height: 1.7; }
+.hall-section, .hall-constructor-section { max-width: 1040px; margin: 0 auto; }
+.hall-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.1); color: #777; font-size: 7px; letter-spacing: 1.6px; }
+.hall-section-heading b { color: #d3b275; font-size: 8px; }
+.hall-podium { display: grid; grid-template-columns: 1fr 1.13fr 1fr; align-items: end; gap: 12px; padding: 18px 0 0; }
+.hall-player-card { --medal: #b98842; position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; overflow: hidden; padding: 17px 12px 0; border: 1px solid rgba(255,255,255,.09); border-bottom: 0; background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); text-align: center; }
+.hall-player-card::before { content: ''; position: absolute; top: 0; left: 14%; right: 14%; height: 1px; background: var(--medal); box-shadow: 0 0 16px var(--medal); }
+.hall-player-light { position: absolute; top: -50px; left: 50%; width: 180px; height: 90px; border-radius: 50%; background: var(--medal); opacity: .12; filter: blur(50px); transform: translateX(-50%); pointer-events: none; }
+.hall-gold { --medal: #f2c76c; }
+.hall-silver { --medal: #aab5c4; }
+.hall-bronze { --medal: #c68155; }
+.hall-place { position: relative; color: var(--medal); font: 900 13px 'Orbitron', sans-serif; letter-spacing: 2px; }
+.hall-place-caption { position: relative; margin-top: 5px; color: #827d72; font-size: 6px; letter-spacing: 1.4px; }
+.hall-player-card h2 { position: relative; max-width: 100%; overflow: hidden; margin: 12px 0 4px; color: #f5f2eb; font: 800 clamp(13px, 1.5vw, 18px) 'Orbitron', sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.hall-player-team { position: relative; overflow: hidden; max-width: 100%; color: #8e8a83; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.hall-player-points { position: relative; margin: 10px 0 12px; color: var(--medal); font: 900 20px 'Orbitron', sans-serif; }
+.hall-player-points small, .hall-constructor-points small { color: #80796c; font-size: 7px; letter-spacing: 1px; }
+.hall-podium-step { display: grid; width: 100%; min-height: 48px; place-items: center; margin-top: auto; border-top: 1px solid rgba(255,255,255,.07); color: var(--medal); font: 900 13px 'Orbitron', sans-serif; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(0,0,0,.3)); }
+.hall-step-1 { min-height: 68px; }
+.hall-step-2 { min-height: 48px; }
+.hall-step-3 { min-height: 36px; }
+.hall-constructor-section { margin-top: 24px; }
+.hall-constructor-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; padding-top: 10px; }
+.hall-constructor-row { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 63px; padding: 9px 10px; border: 1px solid rgba(255,255,255,.08); border-left: 2px solid var(--constructor-color, #777); background: rgba(255,255,255,.025); }
+.hall-constructor-1 { --constructor-color: #f2c76c; }
+.hall-constructor-2 { --constructor-color: #aab5c4; }
+.hall-constructor-3 { --constructor-color: #c68155; }
+.hall-constructor-rank { color: var(--constructor-color); font: 900 9px 'Orbitron', sans-serif; }
+.hall-constructor-glyph { color: var(--constructor-color); font-size: 16px; }
+.hall-constructor-info { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.hall-constructor-info strong { overflow: hidden; color: #e9e5dc; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.hall-constructor-info span { overflow: hidden; color: #7f7b74; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.hall-constructor-points { color: #e1c583; font: 800 12px 'Orbitron', sans-serif; white-space: nowrap; }
+.hall-stats { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 1040px; margin: 20px auto 0; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); }
+.hall-stat { display: flex; min-height: 58px; flex-direction: column; justify-content: center; gap: 5px; padding: 8px 10px; border-right: 1px solid rgba(255,255,255,.07); text-align: center; }
+.hall-stat:last-child { border-right: 0; }
+.hall-stat strong { color: #ede8dd; font: 800 15px 'Orbitron', sans-serif; }
+.hall-stat span { color: #77736b; font-size: 6px; letter-spacing: 1px; }
+.hall-stat-highlight strong { color: #e10600; }
+.hall-actions { display: flex; justify-content: center; margin: 20px 0 22px; }
+.hall-archive-button { display: flex; align-items: center; gap: 22px; padding: 13px 18px; border: 1px solid rgba(225,6,0,.72); color: #fff; background: linear-gradient(110deg, rgba(225,6,0,.16), rgba(225,6,0,.035)); font: 700 9px 'Orbitron', sans-serif; letter-spacing: 1.2px; cursor: pointer; transition: .2s; }
+.hall-archive-button b { color: #e10600; font-size: 15px; }
+.hall-archive-button:hover { border-color: #ff3027; background: rgba(225,6,0,.22); transform: translateY(-1px); }
+.hall-loading, .hall-empty { padding: 24px 10px; color: #8b857a; text-align: center; font: 700 8px 'Orbitron', sans-serif; letter-spacing: 1.4px; }
+.hall-error { color: #ff837d; }
+.hall-footer { display: flex; align-items: center; justify-content: center; gap: 8px 14px; flex-wrap: wrap; max-width: 1040px; margin: 0 auto; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.06); }
+.hall-footer > span { color: #69665f; font-size: 6px; letter-spacing: 1.3px; }
+.hall-footer strong { color: #cfc9bd; font: 800 9px 'Orbitron', sans-serif; letter-spacing: .5px; }
+.hall-footer strong span, .hall-footer small { color: #e10600; }
+.hall-footer small { font-size: 7px; letter-spacing: 1.5px; }
+
+/* Admin-only 2027 workbench landing */
+.season-2027-page { position: relative; z-index: 2; display: flex; min-height: 100dvh; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 30px 20px; color: #f4f1eb; background: radial-gradient(ellipse at 50% 55%, rgba(225,6,0,.12), transparent 45%), #050505; text-align: center; }
+.season-2027-page::before { position: absolute; inset: 0; border: 1px solid rgba(255,255,255,.035); content: ''; pointer-events: none; }
+.season-2027-back { position: absolute; top: 28px; left: clamp(20px, 5vw, 70px); border: 0; color: #96918a; background: none; font: 700 8px 'Orbitron', sans-serif; letter-spacing: 1.2px; cursor: pointer; }
+.season-2027-back:hover { color: white; }
+.season-2027-mark { margin-bottom: 34px; color: #f4f0e8; font: 900 14px 'Orbitron', sans-serif; letter-spacing: 3px; }
+.season-2027-mark span { color: #e10600; }
+.season-2027-rule { width: min(260px, 55vw); height: 1px; background: linear-gradient(90deg, transparent, #e10600, transparent); }
+.season-2027-kicker { margin: 27px 0 12px; color: #c38d55; font: 700 8px 'Orbitron', sans-serif; letter-spacing: 2.4px; }
+.season-2027-page h1 { color: #f4f1eb; font: 900 clamp(54px, 11vw, 120px)/.95 'Orbitron', sans-serif; letter-spacing: 5px; }
+.season-2027-page h1 span { color: #e10600; }
+.season-2027-copy { margin-top: 22px; color: #aaa49a; font-size: 12px; line-height: 1.9; }
+.season-2027-status { display: flex; align-items: center; gap: 9px; margin-top: 40px; padding: 10px 13px; border: 1px solid rgba(195,141,85,.2); color: #bfaa86; font: 700 7px 'Orbitron', sans-serif; letter-spacing: 1.5px; }
+.season-2027-loading { display: grid; min-height: 100dvh; place-items: center; color: #e10600; background: #050505; font: 800 11px 'Orbitron', sans-serif; letter-spacing: 2px; }
+
+@media (min-width: 1000px) and (min-height: 850px) {
+  .season-hall-page { display: flex; flex-direction: column; justify-content: center; }
+  .hall-hero { margin-top: clamp(28px, 4vh, 48px); }
+}
+@media (max-width: 700px) {
+  .season-hall-page { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .hall-topline { gap: 9px; }
+  .hall-brand { font-size: 8px; letter-spacing: 1px; }
+  .hall-season-tag { font-size: 6px; letter-spacing: .8px; }
+  .hall-admin-2027 { padding: 7px 8px; font-size: 8px; }
+  .hall-hero { margin: 34px auto 24px; }
+  .hall-hero h1 { letter-spacing: 1px; }
+  .hall-intro { max-width: 350px; font-size: 11px; }
+  .hall-podium { gap: 6px; padding-top: 13px; }
+  .hall-player-card { padding: 13px 5px 0; }
+  .hall-player-card h2 { font-size: clamp(10px, 3vw, 15px); }
+  .hall-player-team { font-size: 8px; }
+  .hall-player-points { font-size: 15px; }
+  .hall-step-1 { min-height: 54px; }
+  .hall-step-2 { min-height: 40px; }
+  .hall-step-3 { min-height: 30px; }
+  .hall-constructor-list { grid-template-columns: 1fr; gap: 6px; }
+  .hall-constructor-row { min-height: 53px; }
+  .hall-stats { grid-template-columns: repeat(3, 1fr); }
+  .hall-stat { min-height: 52px; }
+  .hall-stat:nth-child(3) { border-right: 0; }
+  .hall-stat:nth-child(n+4) { border-top: 1px solid rgba(255,255,255,.07); }
+  .hall-footer { flex-direction: column; gap: 7px; text-align: center; }
+}
+@media (max-width: 380px) {
+  .hall-brand { gap: 5px; font-size: 7px; }
+  .hall-brand-mark { width: 25px; height: 25px; font-size: 8px; }
+  .hall-season-tag { font-size: 5px; }
+  .hall-section-heading { font-size: 6px; letter-spacing: .8px; }
+  .hall-section-heading b { font-size: 7px; }
+  .hall-player-points { font-size: 13px; }
+  .hall-constructor-points { font-size: 10px; }
+}
