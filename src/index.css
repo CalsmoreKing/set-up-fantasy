@@ -1147,8 +1147,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 }
 .actual-results-panel .divider { display: none; }
 .actual-results-panel .section-label { margin-top: 12px; }
-.results-preview-reset-row { display:flex; justify-content:flex-end; margin:0 0 6px; }
-.results-preview-reset-row .btn { padding:4px 7px; font-size:8px; }
 .live-season-kicker {
   color: var(--gold);
   font: 700 9px 'Orbitron', sans-serif;
