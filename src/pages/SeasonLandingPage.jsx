@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase, TEAM_META } from '../lib/supabase'
+import { supabase, TEAM_META, QUALIFYING_PILOT_COLUMNS } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { buildSeasonHighlights } from '../lib/seasonHighlights'
 
 const MEDALS = ['01', '02', '03']
 const PODIUM_CLASS = ['gold', 'silver', 'bronze']
@@ -10,33 +11,95 @@ function formatPoints(value) {
   return new Intl.NumberFormat('uk-UA').format(Number(value) || 0)
 }
 
+function highlightCards(highlights) {
+  if (!highlights) return []
+  const cards = []
+  const precise = highlights.bestAccuracy
+  if (precise) cards.push({
+    title: 'НАЙТОЧНІШИЙ ПРОГНОЗИСТ',
+    value: `${Math.round(precise.exact / precise.attempts * 100)}%`,
+    name: precise.player.name,
+    detail: `${precise.exact} точних позицій із ${precise.attempts}`,
+  })
+  const exact = highlights.mostExact
+  if (exact?.exact) cards.push({
+    title: 'ТОЧНО ВГАДАНІ ПОЗИЦІЇ',
+    value: formatPoints(exact.exact),
+    name: exact.player.name,
+    detail: `точність ${Math.round(exact.exact / exact.attempts * 100)}%`,
+  })
+  const podium = highlights.mostPerfectPodiums
+  if (podium?.perfectPodiums) cards.push({
+    title: 'ВГАДАНИЙ СКЛАД ТОП-3',
+    value: formatPoints(podium.perfectPodiums),
+    name: podium.player.name,
+    detail: 'разів зібрав усіх трьох на подіумі',
+  })
+  const fastLap = highlights.bestFastLapCaller
+  if (fastLap?.fastLapHits) cards.push({
+    title: 'ВГАДАНЕ ШВИДКЕ КОЛО',
+    value: `${fastLap.fastLapHits} / ${fastLap.fastLapAttempts}`,
+    name: fastLap.player.name,
+    detail: 'точних прогнозів швидкого кола',
+  })
+  const weekend = highlights.bestWeekend
+  if (weekend) cards.push({
+    title: 'НАЙКРАЩИЙ УЇКЕНД',
+    value: `${formatPoints(weekend.points)} балів`,
+    name: weekend.player.name,
+    detail: weekend.stageName,
+  })
+  return cards
+}
+
 export default function SeasonLandingPage() {
   const navigate = useNavigate()
   const { isAdmin } = useAuth()
   const [players, setPlayers] = useState([])
   const [completedRounds, setCompletedRounds] = useState(0)
+  const [highlights, setHighlights] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     let alive = true
-    Promise.all([
-      supabase.from('players').select('id,name,team,base_pts').order('base_pts', { ascending: false }),
-      supabase.from('stages').select('id').gte('sort_order', 10),
-      supabase.from('sessions').select('stage_id').eq('type', 'race').eq('committed', true),
-    ]).then(([playersResult, stagesResult, racesResult]) => {
-      if (playersResult.error) throw playersResult.error
-      if (stagesResult.error) throw stagesResult.error
-      if (racesResult.error) throw racesResult.error
-      if (!alive) return
-      setPlayers(playersResult.data || [])
-      const activeStageIds = new Set((stagesResult.data || []).map(stage => stage.id))
-      setCompletedRounds(new Set((racesResult.data || []).map(race => race.stage_id).filter(id => activeStageIds.has(id))).size)
-    }).catch(error => {
-      if (alive) setLoadError(error?.message || 'Не вдалося завантажити підсумки сезону.')
-    }).finally(() => {
-      if (alive) setLoading(false)
-    })
+    async function loadFinalSeason() {
+      try {
+        const [playersResult, sessionsResult] = await Promise.all([
+          supabase.from('players').select('id,name,team,base_pts').order('base_pts', { ascending: false }),
+          supabase.from('sessions').select('id,type,stage_id,committed,results,fl_pilot,ov_pilot,stages(id,name,key,sort_order)').eq('committed', true),
+        ])
+        if (playersResult.error) throw playersResult.error
+        if (sessionsResult.error) throw sessionsResult.error
+        const activeSessions = (sessionsResult.data || []).filter(session => {
+          const stage = Array.isArray(session.stages) ? session.stages[0] : session.stages
+          return Number(stage?.sort_order) >= 10
+        })
+        const raceSessions = activeSessions.filter(session => session.type === 'race')
+        const forecastSessionIds = activeSessions.filter(session => ['race', 'sprint'].includes(session.type)).map(session => session.id)
+        const qualifyingSessionIds = activeSessions.filter(session => session.type === 'qual').map(session => session.id)
+        const [forecastsResult, qualifyingResult] = await Promise.all([
+          forecastSessionIds.length
+            ? supabase.from('forecasts').select('player_id,session_id,score,predictions,fl_pick,ov_pick').in('session_id', forecastSessionIds)
+            : Promise.resolve({ data: [], error: null }),
+          qualifyingSessionIds.length
+            ? supabase.from('qual_assignments').select(`player_id,session_id,score,${QUALIFYING_PILOT_COLUMNS}`).in('session_id', qualifyingSessionIds)
+            : Promise.resolve({ data: [], error: null }),
+        ])
+        if (forecastsResult.error) throw forecastsResult.error
+        if (qualifyingResult.error) throw qualifyingResult.error
+        if (!alive) return
+        const activePlayers = playersResult.data || []
+        setPlayers(activePlayers)
+        setCompletedRounds(new Set(raceSessions.map(session => session.stage_id)).size)
+        setHighlights(buildSeasonHighlights(activePlayers, activeSessions, forecastsResult.data || [], qualifyingResult.data || []))
+      } catch (error) {
+        if (alive) setLoadError(error?.message || 'Не вдалося завантажити підсумки сезону.')
+      } finally {
+        if (alive) setLoading(false)
+      }
+    }
+    loadFinalSeason()
     return () => { alive = false }
   }, [])
 
@@ -58,8 +121,7 @@ export default function SeasonLandingPage() {
     return [...totals.values()].sort((a, b) => b.points - a.points || a.team.localeCompare(b.team, 'uk'))
   }, [players])
 
-  const totalPoints = players.reduce((sum, player) => sum + (Number(player.base_pts) || 0), 0)
-  const titleGap = rankedPlayers.length > 1 ? rankedPlayers[0].base_pts - rankedPlayers[1].base_pts : 0
+  const cards = highlightCards(highlights)
 
   return (
     <main className="season-hall-page">
@@ -70,21 +132,18 @@ export default function SeasonLandingPage() {
       </div>
 
       <section className="hall-hero" aria-labelledby="hall-title">
-        <div className="hall-eyebrow">THE CHECKERED FLAG · 2026</div>
         <h1 id="hall-title">ЗАЛ <span>СЛАВИ</span></h1>
-        <p className="hall-intro">Сезон завершено. Прогнози, нерви й боротьба до останнього кола — ось ті, хто піднявся на подіум.</p>
       </section>
 
       {loading ? (
-        <div className="hall-loading">ЗАВАНТАЖУЄМО ФІНАЛЬНІ РЕЗУЛЬТАТИ…</div>
+        <div className="hall-loading">ЗАВАНТАЖЕННЯ ФІНАЛЬНИХ РЕЗУЛЬТАТІВ…</div>
       ) : loadError ? (
         <div className="hall-loading hall-error" role="status">{loadError}</div>
       ) : (
         <>
           <section className="hall-section" aria-label="Фінальний подіум сезону">
-            <div className="hall-section-heading"><span>01 / ЧЕМПІОНАТ ГРАВЦІВ</span><b>ФІНАЛЬНИЙ ПОДІУМ</b></div>
             <div className="hall-podium">
-              {[1, 0, 2].map((rankIndex, podiumIndex) => {
+              {[1, 0, 2].map(rankIndex => {
                 const player = rankedPlayers[rankIndex]
                 if (!player) return null
                 const place = rankIndex + 1
@@ -104,8 +163,7 @@ export default function SeasonLandingPage() {
             </div>
           </section>
 
-          <section className="hall-constructor-section" aria-label="Кубок конструкторів ліги">
-            <div className="hall-section-heading"><span>02 / КУБОК КОНСТРУКТОРІВ</span><b>КОМАНДНИЙ ЗАЛ СЛАВИ</b></div>
+          <section className="hall-constructor-section" aria-label="Командний подіум сезону">
             <div className="hall-constructor-list">
               {constructorCup.slice(0, 3).map((constructor, index) => {
                 const meta = TEAM_META[constructor.team] || {}
@@ -125,13 +183,19 @@ export default function SeasonLandingPage() {
             </div>
           </section>
 
-          <section className="hall-stats" aria-label="Статистика сезону">
-            <div className="hall-stat"><strong>{completedRounds || '—'}</strong><span>ГРАН-ПРІ</span></div>
-            <div className="hall-stat"><strong>{rankedPlayers.length || '—'}</strong><span>УЧАСНИКІВ З ОЧКАМИ</span></div>
-            <div className="hall-stat"><strong>{constructorCup.length || '—'}</strong><span>КОМАНД У КУБКУ</span></div>
-            <div className="hall-stat"><strong>{formatPoints(totalPoints)}</strong><span>ОЧОК У ЛІЗІ</span></div>
-            <div className="hall-stat hall-stat-highlight"><strong>+{formatPoints(titleGap)}</strong><span>РОЗРИВ ЗА ТИТУЛ</span></div>
+          <section className="hall-highlights" aria-label="Індивідуальні досягнення сезону">
+            {cards.map((card, index) => (
+              <article className="hall-highlight-card" key={card.title}>
+                <span className="hall-highlight-number">{String(index + 1).padStart(2, '0')}</span>
+                <span className="hall-highlight-title">{card.title}</span>
+                <strong className="hall-highlight-value">{card.value}</strong>
+                <b className="hall-highlight-name">{card.name}</b>
+                <small className="hall-highlight-detail">{card.detail}</small>
+              </article>
+            ))}
+            {!cards.length && <p className="hall-empty">Індивідуальна статистика з’явиться після завантаження прогнозів.</p>}
           </section>
+          <div className="hall-rounds-note">ФІНАЛЬНИЙ СЕЗОН · {completedRounds || '—'} ГРАН-ПРІ</div>
         </>
       )}
 
@@ -142,9 +206,7 @@ export default function SeasonLandingPage() {
       </div>
 
       <footer className="hall-footer">
-        <span>SET-UP FANTASY · УКРАЇНСЬКА ЛІГА ПРОГНОЗИСТІВ</span>
-        <strong>Ліга прогнозистів 2027<span>…</span></strong>
-        <small>СКОРО…</small>
+        <strong>Ліга прогнозистів 2027 скоро</strong>
       </footer>
     </main>
   )

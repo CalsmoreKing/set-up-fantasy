@@ -1316,3 +1316,93 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
   .hall-player-points { font-size: 13px; }
   .hall-constructor-points { font-size: 10px; }
 }
+
+/* Readable season-finale typography, tuned for small phone screens. */
+.hall-season-tag { font-size: 10px; letter-spacing: 1.5px; }
+.hall-hero { margin: clamp(24px, 4vh, 44px) auto 18px; }
+.hall-hero h1 { font-size: clamp(48px, 7vw, 82px); letter-spacing: 4px; }
+.hall-podium { gap: 16px; padding-top: 14px; }
+.hall-player-card { padding: 20px 14px 0; }
+.hall-place { font-size: 18px; }
+.hall-place-caption { font-size: 10px; letter-spacing: 1.7px; }
+.hall-player-card h2 { margin-top: 15px; font-size: clamp(18px, 2vw, 25px); }
+.hall-player-team { font-size: 13px; }
+.hall-player-points { margin: 13px 0 16px; font-size: 29px; }
+.hall-player-points small, .hall-constructor-points small { font-size: 10px; }
+.hall-podium-step { font-size: 17px; }
+.hall-constructor-section { margin-top: 25px; }
+.hall-constructor-list { gap: 12px; padding-top: 0; }
+.hall-constructor-row { gap: 12px; min-height: 77px; padding: 12px 14px; }
+.hall-constructor-rank { font-size: 13px; }
+.hall-constructor-glyph { font-size: 21px; }
+.hall-constructor-info { gap: 6px; }
+.hall-constructor-info strong { font-size: 13px; }
+.hall-constructor-info span { font-size: 11px; }
+.hall-constructor-points { font-size: 16px; }
+.hall-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1040px; margin: 24px auto 0; }
+.hall-highlight-card { position: relative; display: flex; min-width: 0; min-height: 150px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 7px; overflow: hidden; padding: 17px 18px; border: 1px solid rgba(255,255,255,.1); background: linear-gradient(140deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); }
+.hall-highlight-card::after { position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: #b88b46; content: ''; }
+.hall-highlight-number { position: absolute; top: 12px; right: 13px; color: rgba(220,190,130,.4); font: 800 10px 'Orbitron', sans-serif; }
+.hall-highlight-title { max-width: calc(100% - 32px); color: #a9a296; font: 700 10px 'Orbitron', sans-serif; letter-spacing: 1px; line-height: 1.5; }
+.hall-highlight-value { color: #f1d394; font: 900 clamp(21px, 2.3vw, 30px) 'Orbitron', sans-serif; }
+.hall-highlight-name { overflow: hidden; max-width: 100%; color: #f4f0e8; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.hall-highlight-detail { color: #918c82; font-size: 12px; line-height: 1.5; }
+.hall-rounds-note { margin: 16px auto 0; color: #817b70; text-align: center; font: 700 10px 'Orbitron', sans-serif; letter-spacing: 1.5px; }
+.hall-actions { margin: 22px 0 25px; }
+.hall-archive-button { gap: 25px; padding: 16px 21px; font-size: 12px; letter-spacing: 1px; }
+.hall-footer { padding-top: 15px; }
+.hall-footer strong { font-size: 14px; letter-spacing: .3px; }
+
+@media (min-width: 1000px) and (min-height: 850px) {
+  .hall-hero { margin-top: clamp(20px, 3vh, 34px); }
+  .hall-player-card { min-height: 230px; }
+  .hall-gold { min-height: 250px; }
+}
+@media (max-width: 700px) {
+  .season-hall-page { padding: 18px 14px calc(24px + env(safe-area-inset-bottom)); }
+  .hall-topline { gap: 8px; }
+  .hall-brand { gap: 7px; font-size: 9px; letter-spacing: 1px; }
+  .hall-brand-mark { width: 28px; height: 28px; font-size: 9px; }
+  .hall-season-tag { font-size: 8px; letter-spacing: .7px; }
+  .hall-admin-2027 { padding: 8px 10px; font-size: 9px; }
+  .hall-hero { margin: 26px auto 15px; }
+  .hall-hero h1 { font-size: clamp(40px, 11vw, 60px); letter-spacing: 1px; }
+  .hall-podium { gap: 7px; padding-top: 12px; }
+  .hall-player-card { padding: 15px 5px 0; }
+  .hall-place { font-size: 15px; }
+  .hall-place-caption { font-size: 8px; letter-spacing: .7px; }
+  .hall-player-card h2 { margin: 12px 0 5px; font-size: clamp(13px, 4vw, 18px); }
+  .hall-player-team { font-size: 11px; }
+  .hall-player-points { margin: 11px 0 13px; font-size: clamp(17px, 5vw, 23px); }
+  .hall-player-points small { font-size: 8px; }
+  .hall-step-1 { min-height: 52px; }
+  .hall-step-2 { min-height: 39px; }
+  .hall-step-3 { min-height: 30px; }
+  .hall-constructor-section { margin-top: 18px; }
+  .hall-constructor-list { grid-template-columns: 1fr; gap: 7px; }
+  .hall-constructor-row { min-height: 61px; padding: 9px 11px; }
+  .hall-constructor-info strong { font-size: 14px; }
+  .hall-constructor-info span { font-size: 11px; }
+  .hall-constructor-points { font-size: 15px; }
+  .hall-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+  .hall-highlight-card { min-height: 138px; padding: 14px 13px; gap: 6px; }
+  .hall-highlight-title { font-size: 9px; letter-spacing: .5px; }
+  .hall-highlight-value { font-size: clamp(19px, 6vw, 26px); }
+  .hall-highlight-name { font-size: 14px; }
+  .hall-highlight-detail { font-size: 11px; }
+  .hall-rounds-note { font-size: 9px; }
+  .hall-actions { margin: 18px 0 21px; }
+  .hall-archive-button { width: 100%; justify-content: center; padding: 15px 12px; font-size: 11px; }
+  .hall-footer strong { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .hall-brand { font-size: 8px; }
+  .hall-brand-mark { width: 25px; height: 25px; }
+  .hall-season-tag { font-size: 7px; }
+  .hall-player-card h2 { font-size: 12px; }
+  .hall-place-caption { font-size: 7px; }
+  .hall-highlight-card { min-height: 132px; padding: 12px 10px; }
+  .hall-highlight-title { font-size: 8px; }
+  .hall-highlight-name { font-size: 12px; }
+  .hall-highlight-detail { font-size: 10px; }
+}
