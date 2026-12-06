@@ -736,13 +736,7 @@ export default function MainPage() {
         <>
           <div className="actual-results-layout">
             <section className="actual-results-panel">
-              <div className="live-edit-note">
-                <div>
-                  <strong>{canEditResultsPreview ? 'РЕАЛЬНІ РЕЗУЛЬТАТИ · ЛОКАЛЬНИЙ ЛАЙВ-РЕДАКТОР' : 'РЕАЛЬНІ РЕЗУЛЬТАТИ'}</strong>
-                  <span>{canEditResultsPreview ? 'Редагуйте для власного лайв-прев’ю. Чернетка зберігається лише у вашій вкладці й не впливає на офіційні результати чи бали.' : currentSession?.committed ? 'Сесію вже зараховано — результати лише для читання.' : 'Ця сесія доступна лише для читання.'}</span>
-                </div>
-                {currentResultsDraft && <button type="button" className="btn btn-ghost" onClick={resetResultsPreview}>Скинути</button>}
-              </div>
+              {currentResultsDraft && <div className="results-preview-reset-row"><button type="button" className="btn btn-ghost" onClick={resetResultsPreview}>↺ СКИНУТИ ЧЕРНЕТКУ</button></div>}
               {sessionType === 'race' && (
                 <DragResults
                   session={effectiveSession} isAdmin={isAdmin} editable={canEditResultsPreview}

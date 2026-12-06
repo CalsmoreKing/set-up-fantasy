@@ -1147,25 +1147,13 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 }
 .actual-results-panel .divider { display: none; }
 .actual-results-panel .section-label { margin-top: 12px; }
-.live-edit-note {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 10px;
-  border: 1px solid rgba(255,215,0,.18);
-  border-radius: 4px;
-  background: rgba(255,215,0,.035);
-}
-.live-edit-note > div { display: grid; gap: 4px; }
-.live-edit-note strong,
+.results-preview-reset-row { display:flex; justify-content:flex-end; margin:0 0 6px; }
+.results-preview-reset-row .btn { padding:4px 7px; font-size:8px; }
 .live-season-kicker {
   color: var(--gold);
   font: 700 9px 'Orbitron', sans-serif;
   letter-spacing: .8px;
 }
-.live-edit-note span { color: var(--muted); font-size: 10px; line-height: 1.45; }
-.live-edit-note .btn { flex: 0 0 auto; padding: 5px 8px; font-size: 9px; }
 .live-season-preview { display: flex; flex-direction: column; min-height: 0; }
 .live-season-preview > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 9px; border-bottom: 1px solid var(--border); }
 .live-season-preview h2 { margin: 4px 0 0; color: var(--text); font: 700 15px 'Orbitron', sans-serif; letter-spacing: -.2px; }
