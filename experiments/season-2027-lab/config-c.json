@@ -1,0 +1,14 @@
+{
+  "id": "C",
+  "label": "Версія В · спостережувана частина",
+  "status": "auxiliary-known-components-only",
+  "race": {"positions": 10, "positionErrorPoints": [6, 3, 2, 1, 0], "fastestLap": 2, "failure": 3, "maximumScore": 65},
+  "racePoints": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+  "tieBreak": ["rating-desc", "exact", "plus1", "plus2", "plus3", "correctTopNInclusion", "lowerCappedErrorSum", "lowerP1toP10Errors", "correctFailure", "correctFastestLap", "jokerPickErrorThenLowerPredictedPosition", "seeded-lottery", "failure-unavailable-stop"],
+  "seasonCountback": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20"],
+  "mathematicallyRedundantCriteria": {"lowerCappedErrorSum": "derived from exact, plus1, plus2, plus3 for complete ten-pick entries: 40 - 4*exact - 3*plus1 - 2*plus2 - plus3"},
+  "knownComponents": ["positions", "fastest lap"],
+  "missingHistoricalFields": ["failure picks and verified grid/finish status", "Joker picks"],
+  "seasonTieHandling": "unresolved groups receive technical mean of occupied race-points places for auxiliary tables; not a full C regulation result",
+  "requiredNotice": "В: позиції + швидке коло. Без відсутніх історичних прогнозів провалу та Joker. Не повна симуляція регламенту В"
+}

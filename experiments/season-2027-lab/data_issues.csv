@@ -1,0 +1,279 @@
+stageKey,sortOrder,forecastId,participant,issueCode,severity,treatment
+australia,1,d08beb26-1dd0-426e-9887-813365fbd7c3,Іван,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,17313f5e-8e33-425f-a662-de21e60147c9,Іванна,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,b5024fb8-a9d3-4d1f-a65d-f79a1ed77f8d,Ігор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,fc5fde95-8a8f-4f36-8c9a-703e48d4456f,Калсмор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,0c19d6b4-a981-4105-b127-67624736ac9a,Марго,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,9371f834-9f4c-4ab3-a2b2-4e3c12351de2,Мія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,4d724c81-4f23-498a-a637-806477fbb4da,Нептун,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,48e764a4-89f0-46b9-b869-06bd10d9bb28,Хонда,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,f6e283f5-59f8-43c1-8fab-7b729dd59049,Чак,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,0153840b-21cb-45ed-9095-3aa09b859e07,Ярослав,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+australia,1,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-breakthrough-submissions-missing; excluded from primary A/B seasonal comparison, partial result components remain visible"
+australia,1,,Анастасія,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Андрій,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Валентин,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Кітасу,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Стас,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,Ярік,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,adc31e74-5c87-42f9-b5a9-5e0ff28f6b5e,Іван,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,84829863-b1f8-43de-b7eb-b4478a11eb57,Іванна,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,4512ed00-e14d-4df8-8105-b0cc470aa380,Ігор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,e1fc47ac-db9f-48f4-bd29-374bf7a70b59,Калсмор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,942c2319-0bf9-4d7c-b0aa-58037e798d8c,Марго,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,fdc7305b-0563-4d72-93f8-5c47f76f8df8,Мія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,efe97c08-ff8d-4bbd-a269-4486f5f7ac23,Нептун,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,95b4184d-8738-4052-8da6-430d5a89cc62,Хонда,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,9a97c6f2-dae3-4dd4-a875-93b4efb9792f,Чак,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,8fe65d88-b960-48ce-b50a-2f716b0e9856,Ярослав,fastest-lap-pick-missing,blocks-full-A-B,position score only; fastest-lap bonus unknown
+china,2,8fe65d88-b960-48ce-b50a-2f716b0e9856,Ярослав,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+china,2,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-fastest-lap-submissions-missing;one-or-more-breakthrough-submissions-missing; excluded from primary A/B seasonal comparison, partial result components remain visible"
+china,2,,Анастасія,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Андрій,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Валентин,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Кітасу,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Стас,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+china,2,,Ярік,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+japan,3,a592a546-4d93-4981-9387-4e831d3d3b52,Анастасія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,e5bb65f5-2669-48bc-a8bf-96b824f95612,Іван,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,0fd6fccf-8a0e-42d4-92b5-cd93536d703c,Іванна,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,bce46280-df07-43ed-be68-2d65bd325f77,Ігор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,548cae95-ab42-44e9-b16c-7fe2edfdfc69,Калсмор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,d08792cd-e4e7-4429-a9d3-11cfa3e6b7aa,Марго,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,1e63516d-f5fa-40e7-a136-9cf953890091,Мія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,63687aec-cefe-47c6-8421-3c174881ab16,Нептун,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,1c341cd7-c4b8-4e4a-8e7c-feeb7b96a1ff,Хонда,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,ce373495-c227-4e1e-b867-01fe3aa839ee,Чак,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,e376fe85-7901-4755-87d2-97fd95d55433,Ярік,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,0fc0eaef-1f1e-4cbe-8a9c-a89cc604347d,Ярослав,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+japan,3,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-breakthrough-submissions-missing; excluded from primary A/B seasonal comparison, partial result components remain visible"
+japan,3,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+japan,3,,Андрій,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+japan,3,,Валентин,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+japan,3,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+japan,3,,Кітасу,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+japan,3,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+japan,3,,Стас,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+japan,3,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+miami,6,db335fed-1ff9-4359-8dc5-4458a9e80ed4,Анастасія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,953a8729-d70f-450f-befc-571f965267db,Андрій,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,eb61044c-79be-4b5d-a5a2-3c59f29c64ac,Валентин,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,0db0b9b6-2acf-481b-9110-6cbb43d90c12,Іван,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,43eb28d7-6a5e-4c77-ba61-e837f9930659,Іванна,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,37bde098-d69e-49c0-834c-8649c3c226d5,Ігор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,20759f98-f75d-4499-87df-7bc73d91514b,Калсмор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,51e22274-663e-4751-b0a7-a4a2c86b7e7d,Марго,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,49314aca-e2c6-41a7-9181-4cb55fe0f07a,Мія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,75740050-db1b-4d43-9f20-98b08acc9eb8,Нептун,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,82c43184-efb0-49a2-bbb8-6315dcaf70d8,Стас,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,982dc602-df6a-48ec-a8a8-73ba49baa004,Хонда,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,ad4189a5-85d1-449a-b21a-a5baa8d2e624,Чак,nonstandard-driver-code-label,manual-source-review,"snapshot code D maps to label BE; retained as recorded, verify identity before relying on this pick"
+miami,6,ad4189a5-85d1-449a-b21a-a5baa8d2e624,Чак,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,37c4a902-0e9f-417b-999c-7c27f70feeab,Ярік,fastest-lap-pick-missing,blocks-full-A-B,position score only; fastest-lap bonus unknown
+miami,6,37c4a902-0e9f-417b-999c-7c27f70feeab,Ярік,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,deb0bfd4-a5f3-45b3-a244-816b4f2970b3,Ярослав,fastest-lap-pick-missing,blocks-full-A-B,position score only; fastest-lap bonus unknown
+miami,6,deb0bfd4-a5f3-45b3-a244-816b4f2970b3,Ярослав,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+miami,6,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-fastest-lap-submissions-missing;one-or-more-breakthrough-submissions-missing; excluded from primary A/B seasonal comparison, partial result components remain visible"
+miami,6,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+miami,6,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+miami,6,,Кітасу,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+miami,6,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+miami,6,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+canada,7,9f47110a-e314-420d-934b-aaa0dfe85f40,Анастасія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,4ff79cff-2c34-4727-a6cd-561c7774db2f,Андрії,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,d13457fe-17ea-44e7-88a6-57e1d9fa9ce2,Андрій,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,0b528581-5eb0-432e-a9ba-0c64d8b03d17,Валентин,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,b547c151-48f4-4535-8662-439afdce3e2b,Іван,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,60fb4c50-80d9-4a6c-aff1-f2e9d215d4f4,Іванна,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,a522bdfe-1476-4ccf-8419-886cdc458892,Ігор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,ba7d4477-b4f4-46a1-93d2-40efe700e852,Калсмор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,bd26727b-a441-4308-ac14-9ecf6ae71ed0,Марго,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,75e00fe2-36ab-4dea-a272-1a65cdf843bc,Мія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,5d143a1a-97a1-4c95-a8cd-6e3b89d51cb1,Нептун,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,5dc0725e-fb69-4038-b556-0c61cf0b498c,Хонда,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,2b7000da-1376-4cd8-a48b-ac5e81e1aceb,Чак,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,9fedc58c-2d67-4f28-836c-0b68b813da23,Ярік,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,6350afd2-0d20-4aa6-b0bc-1bf83224183b,Ярослав,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+canada,7,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-breakthrough-submissions-missing; excluded from primary A/B seasonal comparison, partial result components remain visible"
+canada,7,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+canada,7,,Кітасу,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+canada,7,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+canada,7,,Стас,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+canada,7,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+monaco,8,5df619df-67c9-40a7-8e00-627181c172fe,Анастасія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,56ea9fa3-d718-407f-b49e-f75b5f62b262,Андрії,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,6b2435bf-384c-4350-992a-de91e8fb791b,Андрій,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,9600a278-cebc-4379-af35-f6fa4bd1479c,Валентин,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,57d7864c-7195-4821-b40b-67e88ee79417,Даня,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,0075aefe-4527-4280-bcfa-2c94170fcd9b,Іван,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,fa44560c-cfc3-42ea-abf4-8a9a8aa6bc13,Іванна,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,f55cc3b9-c1dc-4167-b87f-2804dc1a839a,Ігор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,47ffbf32-01b4-474b-b07b-c8b4e7d7e474,Калсмор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,b8bdc837-34c7-4831-a34f-b22eb5b61557,Кітасу,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,9b3bb009-0922-43b2-8d00-d4e2e22a71e7,Марго,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,d28eb9ea-5539-4795-b7d6-3f53c06277e9,Мія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,c7dc9aaa-5892-4d68-a11c-00d3217fed91,Нептун,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,37ecc2fe-ff51-4304-828a-ba3ea5de7fe5,Стас,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,f4206e52-6a8f-4f1e-8030-80a1f1b00ce6,Хонда,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,00214667-7909-459b-8ffd-82d29008ce18,Чак,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,433d15dc-5d1a-4bd5-ba6c-cebef65203fd,Ярік,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,f62605e9-38cb-43ec-abc2-191700887bd9,Ярослав,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+monaco,8,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-breakthrough-submissions-missing; excluded from primary A/B seasonal comparison, partial result components remain visible"
+monaco,8,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+monaco,8,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+spain,9,bbc98ead-5978-4a9d-aa18-eccc22a34fcc,Анастасія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,257f138a-7ffa-4927-a2d0-c9c998e7e1c1,Андрії,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,55b40985-0d35-4bf2-92af-e33ea8ba99ce,Андрій,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,032bfed9-91d0-4c90-a518-10e1fa75a9e5,Валентин,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,e3762c61-68e9-413c-bed1-b6cb693266f8,Даня,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,47c3810d-72d5-4905-bc86-b0aa3c4dc55c,Іван,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,8aa8ea0a-2854-494a-b659-7cb96ba619ca,Іванна,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,2f76aa5c-4933-4cf9-b08c-3c81a3a6ce4a,Ігор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,298b26e4-1051-4e34-9eaa-443a6361677d,Калсмор,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,b8639dc4-cc84-4b73-a4eb-e5ef0871678f,Кітасу,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,b8435bb1-fe48-4a48-b90a-c3814cd6b959,Марго,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,1d3bec93-3ae7-4dbd-ba9a-c9c9669aeadc,Мія,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,414d1b8b-f2e3-406d-a9f8-afa0b8ecdffd,Нептун,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,dfffc47d-bdb6-48af-9e33-ca1b39086553,Хонда,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,8e70ec64-d5f6-44fb-a732-5b1364f9c909,Чак,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,34435544-66ee-4b57-bc84-07885a99803d,Ярослав,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+spain,9,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-breakthrough-submissions-missing; excluded from primary A/B seasonal comparison, partial result components remain visible"
+spain,9,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+spain,9,,Стас,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+spain,9,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+spain,9,,Ярік,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+austria,10,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+austria,10,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+austria,10,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+britain,11,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+britain,11,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+belgium,12,d7950889-56c3-48ff-8f81-73065ffcab48,Кітасу,duplicate-position-pick,blocks-full-ranking,retain raw record and per-choice detail; do not rank as a valid prediction
+belgium,12,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-invalid-position-submissions; excluded from primary A/B seasonal comparison, partial result components remain visible"
+belgium,12,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+belgium,12,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+belgium,12,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+hungary,13,3ea29ae7-600a-4dd7-93e4-ed148801cc7c,Даня,duplicate-position-pick,blocks-full-ranking,retain raw record and per-choice detail; do not rank as a valid prediction
+hungary,13,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-invalid-position-submissions; excluded from primary A/B seasonal comparison, partial result components remain visible"
+hungary,13,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+hungary,13,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+hungary,13,,Стас,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+hungary,13,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+netherlands,14,cccac60f-e727-4e1d-b020-92c77e66c567,Кітасу,duplicate-position-pick,blocks-full-ranking,retain raw record and per-choice detail; do not rank as a valid prediction
+netherlands,14,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-invalid-position-submissions; excluded from primary A/B seasonal comparison, partial result components remain visible"
+netherlands,14,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+netherlands,14,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+netherlands,14,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+italy,15,,Педрі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+italy,15,,Хексі,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+madrid,16,bda6728f-4a0f-4e04-b834-167a9cde7904,Стас,position-picks-incomplete,blocks-full-ranking,score available pick rows; do not infer missing picks
+madrid,16,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-invalid-position-submissions; excluded from primary A/B seasonal comparison, partial result components remain visible"
+madrid,16,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+azerbaijan,17,2634e90b-54d0-405d-9705-c48dfcb2e13f,Ярік,duplicate-position-pick,blocks-full-ranking,retain raw record and per-choice detail; do not rank as a valid prediction
+azerbaijan,17,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-invalid-position-submissions; excluded from primary A/B seasonal comparison, partial result components remain visible"
+azerbaijan,17,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+bahrain2,18,959ac8b2-807d-4956-bc67-ba943431a2b1,Ярік,duplicate-position-pick,blocks-full-ranking,retain raw record and per-choice detail; do not rank as a valid prediction
+bahrain2,18,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-invalid-position-submissions; excluded from primary A/B seasonal comparison, partial result components remain visible"
+bahrain2,18,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+bahrain2,18,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+bahrain2,18,,Кітасу,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+singapore,19,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+austin,20,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+mexico,21,,Даня,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+brazil,22,c40589e9-b810-4687-8a2e-a81b7f1c1171,Анастасія,duplicate-position-pick,blocks-full-ranking,retain raw record and per-choice detail; do not rank as a valid prediction
+brazil,22,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-invalid-position-submissions; excluded from primary A/B seasonal comparison, partial result components remain visible"
+lasvegas,23,4d1d7524-c5a8-460e-ad52-18bd584e6c3f,Анастасія,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,8d60b136-8f00-48fc-8d0e-dcb7cc230264,Андрій,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,b6dab633-c69d-4a76-acc8-541f811c3ddb,Валентин,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,972d6a7c-8d6b-4b6f-affb-666a566cf183,Даня,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,3e72c278-f168-4675-8b66-665689798829,Іван,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,22ab7f8f-fb0d-4578-b694-54eb9626f244,Іванна,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,3a4f2051-4041-4b12-8fd3-9af28633d81d,Ігор,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,b128b607-152c-4a2b-b4a7-52015eb24874,Калсмор,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,356a6672-5715-42d1-ace6-12be8bf52ffe,Кітасу,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,5b6dcdbb-72e1-40b0-9184-076fbb37c174,Марго,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,f59c0043-7259-41a9-9043-ce6a7c1d9f79,Мія,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,b37d86fa-3262-400d-8690-6e69e457ca6b,Нептун,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,6cfa4c89-b032-4aed-826c-89462f385a5f,Педрі,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,e8c79de6-277c-4b6a-861c-934a651ff21d,Хексі,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,90785721-5e3d-418c-856a-0181c9a90b93,Хонда,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,7cc3d6a3-9b0d-4bb7-b610-c3bd4833063d,Чак,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,4a77e5be-5922-4ac1-9dd5-99d1fddcc1a6,Ярік,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,3958310f-ac60-4acc-9039-cbb7900e24e6,Ярослав,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+lasvegas,23,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+lasvegas,23,,Стас,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+qatar,24,84bc2361-18e5-43c5-b080-a34a4fbd2e49,Анастасія,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,1b2f7843-23bb-4600-a173-c42002ff6d7a,Андрій,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,9c3390e8-53e2-4a81-9cdc-575fc50c8238,Валентин,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,8dacecb8-128f-469c-9dc0-d11e3bb8d472,Даня,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,be869934-57a2-4f1d-9997-0174405c33de,Іван,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,e15ffc6c-ab1d-4acd-9069-162bda07d48c,Іванна,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,44d06e56-6fed-459d-b170-706f4da50061,Ігор,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,cb80faf9-d630-4069-a84f-879f49ca3ccd,Калсмор,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,b7778edb-0d81-4174-af1b-992b0dfa6ce1,Кітасу,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,4c8db8df-cada-4cd4-aa22-f0a870086d7f,Марго,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,839ceda1-3e65-46f0-882d-a802e51e119d,Мія,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,129f74d5-4aef-416b-8790-5f442ff7bd88,Нептун,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,1c0270c4-8112-4d78-b5b5-3e8781bdddc2,Педрі,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,1c0270c4-8112-4d78-b5b5-3e8781bdddc2,Педрі,breakthrough-pick-missing,blocks-full-A-B,position and known fastest-lap only; breakthrough bonus unknown
+qatar,24,9c0e2fb0-12c3-4475-8695-924c096ddfbe,Хексі,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,80271f91-648b-448f-bdea-68910833a141,Хонда,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,72506eb7-7b4e-407f-9975-d4b54bd39664,Чак,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,d08469b4-712d-461f-ba4f-a7cc3a96c696,Ярік,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,b32bb04c-6138-47cd-9597-35360a910aaa,Ярослав,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+qatar,24,,,race-incomplete-for-A-B,excludes-from-main-A-B-season-set,"one-or-more-breakthrough-submissions-missing; excluded from primary A/B seasonal comparison, partial result components remain visible"
+qatar,24,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+qatar,24,,Стас,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+uae,25,ed2145e6-65b8-4c75-8479-83d1bc329575,Анастасія,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,01525cf8-4b30-404a-94de-19e046c7e3aa,Андрій,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,3b1eb31c-3620-4daf-a8f4-d46ecd5e0502,Валентин,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,00be6ec6-7c5a-49a8-aa3f-05782448c472,Даня,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,63c2f9a0-ab99-4ba6-b9bb-3e2cecad24ce,Іван,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,8d62d466-ee21-4622-a82b-b65094c28351,Іванна,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,2c0d00f3-0d44-4645-9f9f-5429ab2b4fb6,Ігор,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,9ce56bb0-0621-431e-bab6-958f6a4e5291,Калсмор,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,7c53de6f-c7eb-498f-82d4-40cab080c9ae,Кітасу,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,10a5f9e1-398e-4053-9493-e8dc4dae0679,Марго,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,2c20f264-8b3f-4f36-89d9-3327df46c68a,Мія,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,1f03b236-a574-4e00-b44c-0361d40287c5,Нептун,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,02e7719d-4e43-427b-a7fb-e269f3dd6b2a,Педрі,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,04999d85-3b10-48bd-9497-3b1d0b5ca62d,Стас,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,0de62a0d-befc-40b3-ac11-74b0af4e2afb,Хексі,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,ad2a0d22-36ec-4960-9a25-4b16ad243fd6,Хонда,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,89c7d7f3-3cd7-426a-aa3a-4c955aed380d,Чак,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,737c391d-d55c-4b19-97b9-d208a052baad,Ярік,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,281991d5-7309-48c0-b9cf-e449175a2524,Ярослав,scored_input_missing-current-fields-used,metadata-only,forecast fields present; included where other required fields permit
+uae,25,,Андрії,no-saved-forecast-row-in-this-export,coverage-only,not a DNS; no race points row invented
+australia,1,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+china,2,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+japan,3,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+miami,6,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+canada,7,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+monaco,8,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+spain,9,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+austria,10,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+britain,11,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+belgium,12,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+hungary,13,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+netherlands,14,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+italy,15,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+madrid,16,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+azerbaijan,17,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+bahrain2,18,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+singapore,19,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+austin,20,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+mexico,21,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+brazil,22,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+lasvegas,23,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+qatar,24,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+uae,25,,,C-failure-and-joker-history-unavailable,global-C-limitation,C results are positions plus fastest lap only; stop tie-break at unavailable failure; no Joker score inferred
+italy,15,,,snapshot-manual-result-correction,manual-input-review,"results: result field manually corrected during snapshot assembly; current saved value is used, independent primary-source verification is outside this experiment"
+madrid,16,,,snapshot-manual-result-correction,manual-input-review,"results: result field manually corrected during snapshot assembly; current saved value is used, independent primary-source verification is outside this experiment"
+uae,25,,,snapshot-manual-result-correction,manual-input-review,"results: result field manually corrected during snapshot assembly; current saved value is used, independent primary-source verification is outside this experiment"
