@@ -100,7 +100,7 @@ export const TEAM_META = {
   'Макларен':             { color:'#FF8000', code:'MCL', glyph:'🟧' },
   'Мерседес':              { color:'#00D2BE', code:'MER', glyph:'⬛' },
   'Феррарі':               { color:'#E8002D', code:'FER', glyph:'🟥', logo:'/team-logos/ferrari.svg' },
-  'Альпін':                { color:'#0090FF', code:'ALP', glyph:'🟦', logo:'/team-logos/alpine.png' },
+  'Альпін':                { color:'#0090FF', code:'ALP', glyph:'🟦', logo:'/team-logos/alpine.svg' },
   'Ред Булл Рейсінг':      { color:'#3671C6', code:'RBR', glyph:'🟦' },  // Нептун, Хонда
   'Ауді':                  { color:'#888888', code:'AUD', glyph:'⬜', logo:'/team-logos/audi.svg' },
   'Астон Мартін':          { color:'#358C75', code:'AMR', glyph:'🟩' },
