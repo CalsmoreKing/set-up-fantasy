@@ -17,6 +17,15 @@ const TEAM_ACCENTS = {
 }
 const RACE_POSITION_POINTS = [25,20,16,13,11,10,9,8,7,6,5,4,3,2,1]
 
+function championshipPointLabel(points) {
+  const lastTwoDigits = points % 100
+  const lastDigit = points % 10
+  if (lastTwoDigits >= 11 && lastTwoDigits <= 14) return 'очок'
+  if (lastDigit === 1) return 'очко'
+  if (lastDigit >= 2 && lastDigit <= 4) return 'очки'
+  return 'очок'
+}
+
 function localTestState(choices) {
   const teamRows = TEST_TEAMS.map((team, index) => ({ ...team, votes: choices[index] }))
   return { teamRows, tally: tallyTeamVotes(teamRows), submitted: choices.flat().filter(Boolean).length, total: 4 }
@@ -168,20 +177,21 @@ export default function Vote2027Page({ standalone = false }) {
             <tr><td>Похибка ±1 позиція</td><td>+3 бали</td></tr>
             <tr><td>Похибка ±2 позиції</td><td>+2 бали</td></tr>
             <tr><td>Похибка ±3 позиції</td><td>+1 бал</td></tr>
-            <tr><td>Пілоти поза топ-10</td><td>Не враховуються</td></tr>
+            <tr><td>Похибка ±4 позиції і більше</td><td>0 балів</td></tr>
+            <tr><td>Пілот поза фактичним топ-10</td><td>0 балів за позицію</td></tr>
             <tr><td>Правильне швидке коло</td><td>+2 бали</td></tr>
           </tbody>
         </table>
       </div>
-      <p className="v27-scoring-flow">Сума балів прогнозу формує рейтинговий бал. Рейтинговий бал визначає місце в гонці. За зайняте місце нараховуються очки чемпіонату.</p>
+      <p className="v27-scoring-flow">Сума балів прогнозу формує рейтинговий бал. Рейтинговий бал визначає місце в гонці. За зайняте місце нараховуються очки чемпіонату. Максимум за гонку — 62 бали. Без прориву, провалу та додаткових піків.</p>
 
       <div className="v27-section-heading v27-points-heading"><h2>Очки чемпіонату</h2><span>Зона нарахування: P1–P15</span></div>
       <div className="v27-points-grid" aria-label="Очки чемпіонату за місце">
         {RACE_POSITION_POINTS.map((points, index) => <div className="v27-points-cell" key={index}>
-          <span>P{index + 1}</span><b>{points}<small>балів</small></b>
+          <span>P{index + 1}</span><b>{points}<small>{championshipPointLabel(points)}</small></b>
         </div>)}
       </div>
-      <p className="v27-shared-place">За спільного місця очки за зайняті позиції усереднюються. Наприклад, за спільне P2 очки P2 і P3 діляться порівну; наступне місце — P4.</p>
+      <p className="v27-shared-place">За спільного місця очки за зайняті позиції усереднюються. Наприклад, двоє на P2 отримують по 18 очок; наступний — P4.</p>
 
       <div className="v27-section-heading v27-tiebreak-heading"><h2>Як визначається місце за однакових рейтингових балів</h2></div>
       <p className="v27-tiebreak-intro">Якщо рейтингові бали однакові, точність прогнозу порівнюється послідовно:</p>
@@ -193,6 +203,9 @@ export default function Vote2027Page({ standalone = false }) {
         <li>Більше правильно вгаданих пілотів із фактичного топ-10.</li>
       </ol>
       <p className="v27-shared-place">Якщо після цього результат однаковий, гравці ділять місце.</p>
+
+      <div className="v27-section-heading v27-tiebreak-heading"><h2>Нічия в сезоні</h2></div>
+      <p className="v27-tiebreak-intro">За однакових очок сезону порівнюються: кількість перемог (P1), потім кількість P2, P3 і далі. Якщо рівність повна — гравці ділять місце.</p>
     </section>
 
     {standalone ? <section className="v27-card v27-test-box">
@@ -221,6 +234,7 @@ export default function Vote2027Page({ standalone = false }) {
         </section>}
         {(currentState.is_open || currentState.is_paused) && <section className="v27-card">
           <div className="v27-live-banner">{currentState.is_paused ? 'ПОДАННЯ ГОЛОСІВ ПРИЗУПИНЕНО · ЗБЕРЕЖЕНІ ГОЛОСИ НЕ ВИДАЛЕНО' : 'ГОЛОСУВАННЯ ВІДКРИТЕ · ЗМІНИ ДОЗВОЛЕНІ ДО ФІНАЛІЗАЦІЇ'}</div>
+          <p className="v27-change-note">Голосування автоматично завершується, коли проголосують усі 20 гравців.</p>
           {user && currentState.is_elector ? <>
             <h2>{currentState.team_name}</h2>
             <div className="v27-two-col"><p><small>Ваш голос</small><ChoiceLabel choice={currentState.my_choice} empty="Ви ще не голосували" /></p><p><small>{currentState.teammate_name || 'Тімейт'}</small><ChoiceLabel choice={currentState.teammate_choice} /></p></div>
@@ -233,7 +247,7 @@ export default function Vote2027Page({ standalone = false }) {
               <button type="button" className={`v27-choice-button${selectedChoice === 'yes' ? ' selected' : ''}`} aria-pressed={selectedChoice === 'yes'} disabled={busy || currentState.is_paused || !LAUNCH_ENABLED} onClick={() => setSelectedChoice('yes')}>ЗА</button>
               <button type="button" className={`v27-choice-button${selectedChoice === 'no' ? ' selected' : ''}`} aria-pressed={selectedChoice === 'no'} disabled={busy || currentState.is_paused || !LAUNCH_ENABLED} onClick={() => setSelectedChoice('no')}>ПРОТИ</button>
             </div>
-            <button type="button" className="v27-confirm-vote" disabled={!selectedChoice || busy || currentState.is_paused || !LAUNCH_ENABLED} onClick={() => void submitChoice(selectedChoice)}>{busy ? 'ЗБЕРЕЖЕННЯ…' : 'Confirm'}</button>
+            <button type="button" className="v27-confirm-vote" disabled={!selectedChoice || busy || currentState.is_paused || !LAUNCH_ENABLED} onClick={() => void submitChoice(selectedChoice)}>{busy ? 'ЗБЕРЕЖЕННЯ…' : 'Підтвердити голос'}</button>
           </> : <><h2>{currentState.is_elector === false ? 'Цей акаунт не входить до зафіксованого списку виборців' : 'Увійди, щоб побачити свій голос'}</h2><p>До фіналу показуємо лише участь: скільки голосів подано кожною командою. Відповіді інших команд приховані.</p>{user && <><ParticipationProgress state={currentState} /><p className="v27-privacy-copy">Вашу відповідь бачить тімейт. Інші команди до завершення бачать лише кількість поданих голосів. Адміністратор бачить, хто ще не проголосував, для нагадувань. Після завершення відкриється підсумковий голос кожної команди, без персональних відповідей.</p></>}</>}
           {!LAUNCH_ENABLED && <p className="v27-warning">Голосування прочитано, але подання/зміна голосів заблоковані в preview. Production запуск — лише після успішних перевірок і підтвердження roster.</p>}
         </section>}
