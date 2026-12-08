@@ -1207,8 +1207,11 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .hall-admin-2027 { padding: 8px 12px; border: 1px solid rgba(225,6,0,.45); color: #f3f0e9; background: rgba(225,6,0,.1); font: 800 9px 'Orbitron', sans-serif; letter-spacing: 1px; cursor: pointer; transition: .2s; }
 .hall-admin-2027 span { margin-left: 7px; color: #e10600; }
 .hall-admin-2027:hover { border-color: #e10600; background: rgba(225,6,0,.2); }
+.hall-archive-top-link { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.2); color: #ddd; background: rgba(255,255,255,.035); font: 700 8px 'Orbitron', sans-serif; letter-spacing: .8px; cursor: pointer; transition: .2s; }
+.hall-archive-top-link span { color: #e10600; font-size: 12px; }
+.hall-archive-top-link:hover { border-color: #e10600; color: #fff; background: rgba(225,6,0,.12); }
 .hall-hero { max-width: 1320px; margin: clamp(34px, 6vh, 68px) auto 28px; text-align: center; }
-.hall-eyebrow, .hall-section-heading, .hall-place-caption, .hall-stat span, .hall-footer > span, .hall-footer small { font-family: 'Orbitron', sans-serif; font-weight: 700; }
+.hall-eyebrow, .hall-section-heading, .hall-stat span, .hall-footer > span, .hall-footer small { font-family: 'Orbitron', sans-serif; font-weight: 700; }
 .hall-eyebrow { color: #c2944d; font-size: 8px; letter-spacing: 3px; }
 .hall-hero h1 { margin: 10px 0 8px; color: #f7f4eb; font: 900 clamp(34px, 5vw, 62px)/1.05 'Orbitron', sans-serif; letter-spacing: 3px; }
 .hall-hero h1 span { color: #e10600; }
@@ -1223,8 +1226,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .hall-gold { --medal: #f2c76c; }
 .hall-silver { --medal: #aab5c4; }
 .hall-bronze { --medal: #c68155; }
-.hall-place { position: relative; color: var(--medal); font: 900 13px 'Orbitron', sans-serif; letter-spacing: 2px; }
-.hall-place-caption { position: relative; margin-top: 5px; color: #827d72; font-size: 6px; letter-spacing: 1.4px; }
 .hall-player-card h2 { position: relative; max-width: 100%; overflow: hidden; margin: 12px 0 4px; color: #f5f2eb; font: 800 clamp(13px, 1.5vw, 18px) 'Orbitron', sans-serif; text-overflow: ellipsis; white-space: nowrap; }
 .hall-player-team { position: relative; overflow: hidden; max-width: 100%; color: #8e8a83; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .hall-player-points { position: relative; margin: 10px 0 12px; color: var(--medal); font: 900 20px 'Orbitron', sans-serif; }
@@ -1239,7 +1240,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .hall-constructor-1 { --constructor-color: #f2c76c; }
 .hall-constructor-2 { --constructor-color: #aab5c4; }
 .hall-constructor-3 { --constructor-color: #c68155; }
-.hall-constructor-rank { color: var(--constructor-color); font: 900 9px 'Orbitron', sans-serif; }
 .hall-constructor-glyph { color: var(--constructor-color); font-size: 16px; }
 .hall-constructor-info { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
 .hall-constructor-info strong { overflow: hidden; color: #e9e5dc; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
@@ -1323,8 +1323,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .hall-hero h1 { font-size: clamp(48px, 7vw, 82px); letter-spacing: 4px; }
 .hall-podium { gap: 16px; padding-top: 14px; }
 .hall-player-card { padding: 20px 14px 0; }
-.hall-place { font-size: 18px; }
-.hall-place-caption { font-size: 10px; letter-spacing: 1.7px; }
 .hall-player-card h2 { margin-top: 15px; font-size: clamp(18px, 2vw, 25px); }
 .hall-player-team { font-size: 13px; }
 .hall-player-points { margin: 13px 0 16px; font-size: 29px; }
@@ -1333,7 +1331,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .hall-constructor-section { margin-top: 25px; }
 .hall-constructor-list { gap: 12px; padding-top: 0; }
 .hall-constructor-row { gap: 12px; min-height: 77px; padding: 12px 14px; }
-.hall-constructor-rank { font-size: 13px; }
 .hall-constructor-glyph { font-size: 21px; }
 .hall-constructor-info { gap: 6px; }
 .hall-constructor-info strong { font-size: 13px; }
@@ -1342,12 +1339,10 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .hall-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1040px; margin: 24px auto 0; }
 .hall-highlight-card { position: relative; display: flex; min-width: 0; min-height: 150px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 7px; overflow: hidden; padding: 17px 18px; border: 1px solid rgba(255,255,255,.1); background: linear-gradient(140deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); }
 .hall-highlight-card::after { position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: #b88b46; content: ''; }
-.hall-highlight-number { position: absolute; top: 12px; right: 13px; color: rgba(220,190,130,.4); font: 800 10px 'Orbitron', sans-serif; }
 .hall-highlight-title { max-width: calc(100% - 32px); color: #a9a296; font: 700 10px 'Orbitron', sans-serif; letter-spacing: 1px; line-height: 1.5; }
 .hall-highlight-value { color: #f1d394; font: 900 clamp(21px, 2.3vw, 30px) 'Orbitron', sans-serif; }
 .hall-highlight-name { overflow: hidden; max-width: 100%; color: #f4f0e8; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
 .hall-highlight-detail { color: #918c82; font-size: 12px; line-height: 1.5; }
-.hall-rounds-note { margin: 16px auto 0; color: #817b70; text-align: center; font: 700 10px 'Orbitron', sans-serif; letter-spacing: 1.5px; }
 .hall-actions { margin: 22px 0 25px; }
 .hall-archive-button { gap: 25px; padding: 16px 21px; font-size: 12px; letter-spacing: 1px; }
 .hall-footer { padding-top: 15px; }
@@ -1365,12 +1360,11 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
   .hall-brand-mark { width: 28px; height: 28px; font-size: 9px; }
   .hall-season-tag { font-size: 8px; letter-spacing: .7px; }
   .hall-admin-2027 { padding: 8px 10px; font-size: 9px; }
+  .hall-archive-top-link { padding: 8px 7px; font-size: 8px; }
   .hall-hero { margin: 26px auto 15px; }
   .hall-hero h1 { font-size: clamp(40px, 11vw, 60px); letter-spacing: 1px; }
   .hall-podium { gap: 7px; padding-top: 12px; }
   .hall-player-card { padding: 15px 5px 0; }
-  .hall-place { font-size: 15px; }
-  .hall-place-caption { font-size: 8px; letter-spacing: .7px; }
   .hall-player-card h2 { margin: 12px 0 5px; font-size: clamp(13px, 4vw, 18px); }
   .hall-player-team { font-size: 11px; }
   .hall-player-points { margin: 11px 0 13px; font-size: clamp(17px, 5vw, 23px); }
@@ -1390,7 +1384,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
   .hall-highlight-value { font-size: clamp(19px, 6vw, 26px); }
   .hall-highlight-name { font-size: 14px; }
   .hall-highlight-detail { font-size: 11px; }
-  .hall-rounds-note { font-size: 9px; }
   .hall-actions { margin: 18px 0 21px; }
   .hall-archive-button { width: 100%; justify-content: center; padding: 15px 12px; font-size: 11px; }
   .hall-footer strong { font-size: 14px; }
@@ -1399,10 +1392,35 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
   .hall-brand { font-size: 8px; }
   .hall-brand-mark { width: 25px; height: 25px; }
   .hall-season-tag { font-size: 7px; }
+  .hall-archive-top-link { gap: 4px; padding: 7px 5px; font-size: 7px; }
+  .hall-admin-2027 { padding: 7px 6px; font-size: 8px; }
   .hall-player-card h2 { font-size: 12px; }
-  .hall-place-caption { font-size: 7px; }
   .hall-highlight-card { min-height: 132px; padding: 12px 10px; }
   .hall-highlight-title { font-size: 8px; }
   .hall-highlight-name { font-size: 12px; }
   .hall-highlight-detail { font-size: 10px; }
+}
+
+/* Hall of fame: six evenly balanced achievements, readable at phone widths. */
+.hall-constructor-logo { display: block; width: 42px; height: 32px; flex: 0 0 42px; object-fit: contain; }
+.hall-highlight-title { max-width: 100%; font-size: 11px; letter-spacing: .7px; line-height: 1.45; }
+.hall-highlight-value { font-size: clamp(22px, 2.4vw, 30px); }
+.hall-highlight-name { font-size: 16px; }
+.hall-highlight-detail { font-size: 13px; }
+@media (max-width: 700px) {
+  .hall-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .hall-highlight-card { min-height: 158px; padding: 14px 12px; }
+  .hall-highlight-title { font-size: 11px; letter-spacing: .35px; }
+  .hall-highlight-value { font-size: clamp(20px, 6vw, 26px); }
+  .hall-highlight-name { font-size: 15px; }
+  .hall-highlight-detail { font-size: 12px; line-height: 1.45; }
+}
+@media (max-width: 380px) {
+  .hall-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .hall-highlight-card { min-height: 166px; padding: 12px 9px; }
+  .hall-highlight-title { font-size: 11px; }
+  .hall-highlight-value { font-size: 19px; }
+  .hall-highlight-name { font-size: 14px; }
+  .hall-highlight-detail { font-size: 12px; }
+  .hall-constructor-logo { width: 36px; height: 28px; flex-basis: 36px; }
 }

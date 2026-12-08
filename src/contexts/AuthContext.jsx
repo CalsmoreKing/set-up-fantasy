@@ -1,7 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-
-const AuthContext = createContext(null)
+import { AuthContext } from './authContext.js'
 
 export function AuthProvider({ children }) {
   const [user, setUser]       = useState(null)   // auth.user
@@ -68,3 +67,4 @@ export function AuthProvider({ children }) {
 }
 
 export const useAuth = () => useContext(AuthContext)
+export const useOptionalAuth = () => useContext(AuthContext)

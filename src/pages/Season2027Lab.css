@@ -1,0 +1,68 @@
+/* Isolated retrospective rules lab — never styles ordinary championship tables. */
+.lab-page { justify-content:flex-start; min-height:100dvh; overflow:visible; padding:80px 22px 42px; text-align:left; }
+.lab-page::before { position:fixed; }
+.lab-header,.lab-section,.lab-notice,.lab-footer { width:min(100%, 940px); margin-left:auto; margin-right:auto; }
+.lab-header { text-align:center; }
+.lab-header .season-2027-mark { margin-bottom:24px; }
+.lab-header .season-2027-kicker { margin:15px 0 12px; }
+.lab-page h1 { margin:0; font-size:clamp(44px,8vw,86px); }
+.lab-disclaimer { max-width:760px; margin:24px auto 0; padding:16px 20px; border:1px solid rgba(225,6,0,.3); color:#e7ddd1; background:rgba(225,6,0,.055); font-size:14px; line-height:1.75; }
+.lab-notice { display:flex; gap:14px; align-items:flex-start; margin-top:30px; padding:17px 20px; border:1px solid rgba(239,182,76,.28); background:rgba(239,182,76,.055); color:#e8d6af; }
+.lab-notice-dot { flex:0 0 8px; width:8px; height:8px; margin-top:6px; border-radius:50%; background:#efb64c; box-shadow:0 0 12px rgba(239,182,76,.7); }
+.lab-notice strong { font-size:13px; }
+.lab-notice p { margin:5px 0 0; color:#bcb5aa; font-size:12px; line-height:1.6; }
+.lab-section { margin-top:42px; }
+.lab-section-title { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.lab-section-title span { color:#e10600; font:700 11px 'Orbitron',sans-serif; }
+.lab-section-title h2 { margin:0; color:#f4f1eb; font:700 14px 'Orbitron',sans-serif; letter-spacing:1.5px; }
+.lab-candidates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.lab-three-candidates { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.lab-table-wrap { width:100%; margin-top:12px; overflow-x:auto; border:1px solid rgba(255,255,255,.1); }
+.lab-table { width:100%; min-width:720px; border-collapse:collapse; color:#e9e4db; background:rgba(10,10,10,.35); font-size:11px; }
+.lab-table th,.lab-table td { padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.07); text-align:left; vertical-align:top; }
+.lab-table th { color:#aaa49a; background:rgba(255,255,255,.035); font:700 8px 'Orbitron',sans-serif; letter-spacing:.8px; text-transform:uppercase; }
+.lab-table td:nth-child(1),.lab-table td:nth-child(3) { color:#f0bd66; font-weight:700; white-space:nowrap; }
+.lab-select-label { display:flex; flex-direction:column; gap:7px; color:#aaa49a; font-size:11px; }
+.lab-select-label select { width:min(100%,480px); padding:11px 12px; border:1px solid rgba(255,255,255,.15); color:#f4f1eb; background:#171717; font:600 12px inherit; }
+.lab-race-summary { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; margin-top:14px; padding:13px 15px; border-left:2px solid #e10600; background:rgba(255,255,255,.035); color:#eee8de; font-size:12px; }
+.lab-race-summary span { color:#c1a779; }
+.lab-warning { padding:11px 13px; border-left:2px solid #d99c45; color:#d8c7a8; background:rgba(239,182,76,.055); font-size:11px; line-height:1.6; }
+.lab-export-buttons { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+.lab-export-buttons button { padding:10px 12px; border:1px solid rgba(255,255,255,.13); color:#eee8de; background:rgba(255,255,255,.04); font-size:10px; cursor:pointer; }
+.lab-export-buttons button:hover { border-color:#e10600; background:rgba(225,6,0,.1); }
+.lab-score-breakdown { min-width:520px; margin-top:8px; color:#c6beb2; }
+.lab-score-breakdown p { margin:6px 0; color:#f0bd66; }
+.lab-score-breakdown table { width:100%; border-collapse:collapse; font-size:10px; }
+.lab-score-breakdown th,.lab-score-breakdown td { padding:5px 7px; border:1px solid rgba(255,255,255,.07); }
+.lab-table details summary { cursor:pointer; color:#c1a779; }
+.lab-candidate { padding:20px; border:1px solid rgba(255,255,255,.1); background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012)); }
+.lab-candidate-a { border-top:2px solid #e10600; }
+.lab-candidate-b { border-top:2px solid #c38d55; }
+.lab-card-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#f4f1eb; font:700 14px 'Orbitron',sans-serif; }
+.lab-card-heading small { color:#c1a779; font:700 8px 'Orbitron',sans-serif; letter-spacing:1px; text-align:right; }
+.lab-max { display:flex; align-items:baseline; gap:11px; margin:16px 0; }
+.lab-max strong { color:#f0bd66; font:800 36px 'Orbitron',sans-serif; }
+.lab-max span { color:#aaa49a; font-size:11px; }
+.lab-candidate dl { display:grid; gap:0; margin:0; }
+.lab-candidate dl div { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid rgba(255,255,255,.07); font-size:11px; }
+.lab-candidate dt { color:#aaa49a; }
+.lab-candidate dd { margin:0; color:#f4f1eb; font-weight:700; text-align:right; }
+.lab-candidate-note,.lab-footnote { color:#a9a39a; font-size:11px; line-height:1.65; }
+.lab-candidate-note { margin:12px 0 0; }
+.lab-footnote { margin:13px 0 0; }
+.lab-tabs { display:flex; flex-wrap:wrap; gap:8px; }
+.lab-tabs button { padding:9px 12px; border:1px solid rgba(255,255,255,.12); color:#aaa49a; background:transparent; font:600 9px 'Orbitron',sans-serif; cursor:pointer; }
+.lab-tabs button.active { border-color:rgba(225,6,0,.65); color:#fff; background:rgba(225,6,0,.12); }
+.lab-pending { margin-top:12px; padding:19px; border:1px dashed rgba(255,255,255,.17); background:rgba(255,255,255,.02); }
+.lab-pending strong { color:#eee8de; font-size:13px; }
+.lab-pending p { color:#aaa49a; font-size:12px; line-height:1.6; }
+.lab-pending span { color:#e4a449; font:700 8px 'Orbitron',sans-serif; letter-spacing:1.4px; }
+.lab-integrity-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.lab-integrity-grid div { display:flex; flex-direction:column; gap:7px; min-height:90px; padding:15px; border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.025); }
+.lab-integrity-grid strong { color:#eee8de; font:700 22px 'Orbitron',sans-serif; }
+.lab-integrity-grid span,.lab-integrity p { color:#aaa49a; font-size:11px; line-height:1.6; }
+.lab-integrity p { margin:14px 0; }
+.lab-integrity code { color:#ad9d84; font-size:10px; overflow-wrap:anywhere; }
+.lab-footer { margin-top:45px; padding-top:16px; border-top:1px solid rgba(255,255,255,.08); color:#77716b; font:700 8px 'Orbitron',sans-serif; letter-spacing:1.5px; text-align:center; }
+@media(max-width:800px) { .lab-three-candidates { grid-template-columns:1fr; } }
+@media(max-width:650px) { .lab-page { padding:72px 16px 30px; } .lab-candidates { grid-template-columns:1fr; } .lab-integrity-grid { grid-template-columns:1fr; } .lab-notice { padding:14px; } .lab-tabs button { flex:1 1 40%; } .lab-export-buttons button { flex:1 1 45%; } }

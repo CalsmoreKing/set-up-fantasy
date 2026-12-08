@@ -103,6 +103,7 @@ export function buildSeasonHighlights(players = [], sessions = [], forecasts = [
   const mostExact = [...all].sort((a, b) => b.exact - a.exact || (b.attempts ? b.exact / b.attempts : 0) - (a.attempts ? a.exact / a.attempts : 0))[0] || null
   const mostPerfectPodiums = [...all].sort((a, b) => b.perfectPodiums - a.perfectPodiums || b.exact - a.exact)[0] || null
   const bestFastLapCaller = [...all].sort((a, b) => b.fastLapHits - a.fastLapHits || (b.fastLapAttempts ? b.fastLapHits / b.fastLapAttempts : 0) - (a.fastLapAttempts ? a.fastLapHits / a.fastLapAttempts : 0))[0] || null
+  const bestOvertakeCaller = [...all].sort((a, b) => b.overtakeHits - a.overtakeHits || (b.overtakeAttempts ? b.overtakeHits / b.overtakeAttempts : 0) - (a.overtakeAttempts ? a.overtakeHits / a.overtakeAttempts : 0))[0] || null
   let bestWeekend = null
   for (const item of all) {
     for (const weekend of item.weekendPoints.values()) {
@@ -110,5 +111,5 @@ export function buildSeasonHighlights(players = [], sessions = [], forecasts = [
     }
   }
 
-  return { bestAccuracy, mostExact, mostPerfectPodiums, bestFastLapCaller, bestWeekend }
+  return { bestAccuracy, mostExact, mostPerfectPodiums, bestFastLapCaller, bestOvertakeCaller, bestWeekend }
 }

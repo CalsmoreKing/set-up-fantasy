@@ -4,7 +4,6 @@ import { supabase, TEAM_META, QUALIFYING_PILOT_COLUMNS } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { buildSeasonHighlights } from '../lib/seasonHighlights'
 
-const MEDALS = ['01', '02', '03']
 const PODIUM_CLASS = ['gold', 'silver', 'bronze']
 
 function formatPoints(value) {
@@ -16,24 +15,24 @@ function highlightCards(highlights) {
   const cards = []
   const precise = highlights.bestAccuracy
   if (precise) cards.push({
-    title: 'НАЙТОЧНІШИЙ ПРОГНОЗИСТ',
+    title: 'НАЙВИЩА ТОЧНІСТЬ ПРОГНОЗІВ',
     value: `${Math.round(precise.exact / precise.attempts * 100)}%`,
     name: precise.player.name,
-    detail: `${precise.exact} точних позицій із ${precise.attempts}`,
+    detail: `${precise.exact} точні позиції з ${precise.attempts} прогнозів`,
   })
   const exact = highlights.mostExact
   if (exact?.exact) cards.push({
-    title: 'ТОЧНО ВГАДАНІ ПОЗИЦІЇ',
+    title: 'НАЙБІЛЬШЕ ТОЧНИХ ПОЗИЦІЙ',
     value: formatPoints(exact.exact),
     name: exact.player.name,
-    detail: `точність ${Math.round(exact.exact / exact.attempts * 100)}%`,
+    detail: `${exact.exact} із ${exact.attempts} прогнозів · точність ${Math.round(exact.exact / exact.attempts * 100)}%`,
   })
   const podium = highlights.mostPerfectPodiums
   if (podium?.perfectPodiums) cards.push({
-    title: 'ВГАДАНИЙ СКЛАД ТОП-3',
+    title: 'ПОВНІСТЮ ВГАДАНИЙ ТОП-3',
     value: formatPoints(podium.perfectPodiums),
     name: podium.player.name,
-    detail: 'разів зібрав усіх трьох на подіумі',
+    detail: 'усі троє пілотів подіуму в одному прогнозі',
   })
   const fastLap = highlights.bestFastLapCaller
   if (fastLap?.fastLapHits) cards.push({
@@ -41,6 +40,13 @@ function highlightCards(highlights) {
     value: `${fastLap.fastLapHits} / ${fastLap.fastLapAttempts}`,
     name: fastLap.player.name,
     detail: 'точних прогнозів швидкого кола',
+  })
+  const overtake = highlights.bestOvertakeCaller
+  if (overtake?.overtakeHits) cards.push({
+    title: 'НАЙБІЛЬШЕ ВГАДАНИХ ОБГОНІВ',
+    value: `${overtake.overtakeHits} / ${overtake.overtakeAttempts}`,
+    name: overtake.player.name,
+    detail: 'точних прогнозів пілота з найбільшою кількістю обгонів',
   })
   const weekend = highlights.bestWeekend
   if (weekend) cards.push({
@@ -56,7 +62,6 @@ export default function SeasonLandingPage() {
   const navigate = useNavigate()
   const { isAdmin } = useAuth()
   const [players, setPlayers] = useState([])
-  const [completedRounds, setCompletedRounds] = useState(0)
   const [highlights, setHighlights] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -75,7 +80,6 @@ export default function SeasonLandingPage() {
           const stage = Array.isArray(session.stages) ? session.stages[0] : session.stages
           return Number(stage?.sort_order) >= 10
         })
-        const raceSessions = activeSessions.filter(session => session.type === 'race')
         const forecastSessionIds = activeSessions.filter(session => ['race', 'sprint'].includes(session.type)).map(session => session.id)
         const qualifyingSessionIds = activeSessions.filter(session => session.type === 'qual').map(session => session.id)
         const [forecastsResult, qualifyingResult] = await Promise.all([
@@ -91,7 +95,6 @@ export default function SeasonLandingPage() {
         if (!alive) return
         const activePlayers = playersResult.data || []
         setPlayers(activePlayers)
-        setCompletedRounds(new Set(raceSessions.map(session => session.stage_id)).size)
         setHighlights(buildSeasonHighlights(activePlayers, activeSessions, forecastsResult.data || [], qualifyingResult.data || []))
       } catch (error) {
         if (alive) setLoadError(error?.message || 'Не вдалося завантажити підсумки сезону.')
@@ -129,6 +132,7 @@ export default function SeasonLandingPage() {
         <div className="hall-brand"><span className="hall-brand-mark">SF</span><span>SET-UP FANTASY</span></div>
         <span className="hall-season-tag"><i /> СЕЗОН 2026 · ФІНАЛ</span>
         {isAdmin && <button className="hall-admin-2027" onClick={() => navigate('/2027')}>2027 <span>↗</span></button>}
+        <button className="hall-archive-top-link" onClick={() => navigate('/archive')}>АРХІВ <span aria-hidden="true">↗</span></button>
       </div>
 
       <section className="hall-hero" aria-labelledby="hall-title">
@@ -148,14 +152,12 @@ export default function SeasonLandingPage() {
                 if (!player) return null
                 const place = rankIndex + 1
                 return (
-                  <article key={player.id} className={`hall-player-card hall-${PODIUM_CLASS[place - 1]}`}>
+                  <article key={player.id} aria-label={`Місце ${place}: ${player.name}`} className={`hall-player-card hall-${PODIUM_CLASS[place - 1]}`}>
                     <div className="hall-player-light" />
-                    <span className="hall-place">{MEDALS[place - 1]}</span>
-                    <span className="hall-place-caption">{place === 1 ? 'ЧЕМПІОН' : `МІСЦЕ ${place}`}</span>
                     <h2>{player.name}</h2>
                     <span className="hall-player-team">{player.team || 'Учасник ліги'}</span>
                     <strong className="hall-player-points">{formatPoints(player.base_pts)} <small>PTS</small></strong>
-                    <div className={`hall-podium-step hall-step-${place}`} aria-hidden="true"><span>{place}</span></div>
+                    <div className={`hall-podium-step hall-step-${place}`} aria-hidden="true" />
                   </article>
                 )
               })}
@@ -168,9 +170,12 @@ export default function SeasonLandingPage() {
               {constructorCup.slice(0, 3).map((constructor, index) => {
                 const meta = TEAM_META[constructor.team] || {}
                 return (
-                  <article className={`hall-constructor-row hall-constructor-${index + 1}`} key={constructor.team}>
-                    <span className="hall-constructor-rank">{MEDALS[index]}</span>
-                    <span className="hall-constructor-glyph" style={{ '--constructor-color': meta.color || '#777' }}>{meta.glyph || '◆'}</span>
+                  <article aria-label={`Командне місце ${index + 1}: ${constructor.team}`} className={`hall-constructor-row hall-constructor-${index + 1}`} key={constructor.team}>
+                    {meta.logo ? (
+                      <img className="hall-constructor-logo" src={meta.logo} alt="" aria-hidden="true" />
+                    ) : (
+                      <span className="hall-constructor-glyph" style={{ '--constructor-color': meta.color || '#777' }}>{meta.glyph || '◆'}</span>
+                    )}
                     <div className="hall-constructor-info">
                       <strong>{meta.code ? `${meta.code} · ` : ''}{constructor.team}</strong>
                       <span>{constructor.members.join(' + ')}</span>
@@ -184,9 +189,8 @@ export default function SeasonLandingPage() {
           </section>
 
           <section className="hall-highlights" aria-label="Індивідуальні досягнення сезону">
-            {cards.map((card, index) => (
+            {cards.map(card => (
               <article className="hall-highlight-card" key={card.title}>
-                <span className="hall-highlight-number">{String(index + 1).padStart(2, '0')}</span>
                 <span className="hall-highlight-title">{card.title}</span>
                 <strong className="hall-highlight-value">{card.value}</strong>
                 <b className="hall-highlight-name">{card.name}</b>
@@ -195,13 +199,12 @@ export default function SeasonLandingPage() {
             ))}
             {!cards.length && <p className="hall-empty">Індивідуальна статистика з’явиться після завантаження прогнозів.</p>}
           </section>
-          <div className="hall-rounds-note">ФІНАЛЬНИЙ СЕЗОН · {completedRounds || '—'} ГРАН-ПРІ</div>
         </>
       )}
 
       <div className="hall-actions">
-        <button className="hall-archive-button" onClick={() => navigate('/archive')}>
-          <span>Переглянути архівний сезон</span><b aria-hidden="true">↗</b>
+        <button className="hall-archive-button" onClick={() => navigate('/vote-2027')}>
+          <span>Кандидат регламенту гонок 2027 · командне голосування</span><b aria-hidden="true">↗</b>
         </button>
       </div>
 

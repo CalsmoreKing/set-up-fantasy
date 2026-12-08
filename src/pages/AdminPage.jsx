@@ -11,6 +11,8 @@ import { calculateNewcomerBonuses } from '../lib/standings'
 import { buildStageExportSheets, downloadStageWorkbook } from '../lib/stageWorkbook'
 import { buildManualReviewQueue, inputForReviewItem, scoreManualReviewItem, loadManualReviewState, saveManualReviewState, manualReviewStepKey, summarizeManualReview } from '../lib/manualReview'
 import { hasDuplicatePredictions } from '../lib/predictionValidation'
+import { buildQualifyingAudit } from '../lib/qualifyingAudit'
+import Vote2027AdminPanel from './Vote2027AdminPanel.jsx'
 
 export default function AdminPage() {
   const { isAdmin, user, player: adminPlayer } = useAuth()
@@ -686,46 +688,10 @@ export default function AdminPage() {
     return {player,usedCount:usage.usedCount,usedPilots:usage.usedPilots,submittedCount:usage.submittedCount,repeatCount:usage.repeatCount,available,plan,suggested,savedStageOrders,remaining:available-planned,hasDraft:Boolean(qualifyingPlanDrafts[player.id])}
   })
 
-  // Audit view deliberately reads the saved qualifying assignments verbatim.
-  // It does not substitute suggested/seeded pilots into missing submissions.
-  const qualifyingAuditSessions=sessions
-    .filter(session=>session.type==='qual'&&Number(session.stages?.sort_order)>=QUALIFYING_REUSE_START_ORDER)
-    .sort((a,b)=>Number(a.stages.sort_order)-Number(b.stages.sort_order))
-  const qualifyingAuditPlayers=players.map(player=>{
-    const usedSlots=new Set()
-    const stageRows=qualifyingAuditSessions.map(session=>{
-      const assignments=qualAssignments.filter(row=>row.player_id===player.id&&row.session_id===session.id)
-      const assignment=assignments[0]||null
-      const picks=[]
-      const issues=[]
-      if(assignments.length>1) issues.push(`${assignments.length} збережені рядки для одного етапу`)
-      if(!assignment) return {session,assignment:null,picks,issues:['Пропуск: запису прогнозу немає']}
-      for(let index=1;index<=QUALIFYING_PILOT_SLOT_COUNT;index++) {
-        const pilot=String(assignment[`pilot_${index}`]||'').trim()
-        const position=assignment[`pred_pos_${index}`]
-        const hasPosition=position!==null&&position!==undefined&&String(position).trim()!==''&&Number(position)>0
-        if(!pilot&&!hasPosition) continue
-        const pick={pilot,position:hasPosition?Number(position):null,slot:index,unpositioned:Boolean(pilot&&!hasPosition),orphanPosition:Boolean(!pilot&&hasPosition),repeatedEarlier:false,repeatedThisStage:false}
-        if(pick.unpositioned) issues.push(`${pilot}: пілота отримано без позиції`)
-        if(pick.orphanPosition) issues.push(`Позиція ${position} без пілота`)
-        if(pilot&&hasPosition) {
-          const slot=qualifyingPilotSlotKey(pilot,activeHistoryChanges)
-          pick.repeatedEarlier=usedSlots.has(slot)
-          pick.repeatedThisStage=picks.some(previous=>previous.pilot&&previous.position&&qualifyingPilotSlotKey(previous.pilot,activeHistoryChanges)===slot)
-          if(pick.repeatedEarlier||pick.repeatedThisStage) issues.push(`${pilot}: повтор слота ${slot}`)
-          usedSlots.add(slot)
-        }
-        picks.push(pick)
-      }
-      if(!picks.length) issues.push('Запис є, але жодного пілота/позиції не подано')
-      return {session,assignment,picks,issues}
-    })
-    const missedCount=stageRows.filter(row=>!row.assignment).length
-    const anomalyCount=stageRows.reduce((sum,row)=>sum+row.issues.filter(issue=>!issue.startsWith('Пропуск:')).length,0)
-    return {player,stageRows,missedCount,anomalyCount}
-  })
-  const qualifyingAuditTeams=[...new Set(qualifyingAuditPlayers.map(row=>row.player.team||'Без команди'))]
-    .sort((a,b)=>a.localeCompare(b,'uk'))
+  // Audit rows are scoped to each player's first evidenced participation;
+  // only committed qualifying records contribute to the historical journal.
+  const qualifyingAudit = buildQualifyingAudit({players,sessions,qualAssignments,forecasts,changes:activeHistoryChanges})
+  const {playerRows:qualifyingAuditPlayers,teams:qualifyingAuditTeams,completedSessions:qualifyingAuditSessions} = qualifyingAudit
 
   function setQualifyingPlanValue(playerId,stageOrder,value) {
     const count=Math.max(0,Math.min(MAX_QUALIFYING_SLOTS_PER_STAGE,Number.parseInt(value,10)||0))
@@ -792,6 +758,7 @@ export default function AdminPage() {
     { key:'users',     label:'ГРАВЦІ' },
     { key:'review',    label:'ПЕРЕВІРКА ПРОГНОЗІВ' },
     { key:'teams',     label:'КОМАНДИ' },
+    { key:'vote2027', label:'ГОЛОСУВАННЯ 2027' },
     { key:'qualifying', label:'КВАЛІФІКАЦІЇ' },
     { key:'reserves', label:'РЕЗЕРВІСТИ' },
     { key:'export', label:'ЕКСПОРТ ТАБЛИЦЬ' },
@@ -1003,7 +970,7 @@ export default function AdminPage() {
         <section className="admin-plan-card">
           <header className="admin-plan-heading">
             <div><div className="admin-plan-kicker">ПЕРЕВІРКА ЗАЛИШКУ · КВАЛІФІКАЦІЯ</div><h2>Пілоти на останню кваліфікацію сезону</h2></div>
-            <button type="button" className="btn btn-ghost qual-plan-open-forecast" onClick={()=>nav('/?stage=uae&session=qual')}>ВІДКРИТИ ПРОГНОЗ ОАЕ ↗</button>
+            <button type="button" className="btn btn-ghost qual-plan-open-forecast" onClick={()=>nav('/archive?stage=uae&session=qual')}>ВІДКРИТИ ПРОГНОЗ ОАЕ ↗</button>
           </header>
           <div className="qual-plan-rules">
             <div><b>ЩО ВРАХОВУЄТЬСЯ</b><span>Лише з Канади й далі; зарахований прогноз із вказаною позицією.</span></div>
@@ -1062,77 +1029,57 @@ export default function AdminPage() {
 
           <section className="qual-audit-section" aria-labelledby="qual-audit-title">
             <header className="qual-audit-heading">
-              <div><div className="admin-plan-kicker">ФАКТИЧНО ОТРИМАНІ ДАНІ</div><h3 id="qual-audit-title">Журнал прогнозів за етапами</h3></div>
-              <p>Лише від Канади (етап 7). Показані саме збережені пілоти й позиції; жодні відсутні значення не відновлюються автоматично.</p>
+              <div><div className="admin-plan-kicker">ЗБЕРЕЖЕНІ ПРОГНОЗИ</div><h3 id="qual-audit-title">Журнал кваліфікацій за етапами</h3></div>
+              <p>Початок журналу визначається за першим наявним прогнозом гонки; якщо його немає — за першим записом кваліфікації. Відсутність рядка в БД сама по собі не доводить, що прогноз не подавався.</p>
             </header>
             {!qualifyingAuditSessions.length
-              ? <p className="qual-audit-empty">Немає збережених кваліфікаційних сесій від Канади для перевірки.</p>
+              ? <p className="qual-audit-empty">Немає зарахованих кваліфікаційних сесій від Канади (етап 7).</p>
               : qualifyingAuditTeams.map(team=>{
-                const teamRows=qualifyingAuditPlayers.filter(row=>row.player.team===team).sort((a,b)=>a.player.name.localeCompare(b.player.name,'uk'))
-                const teamPilotCount=teamRows.reduce((sum,row)=>sum+row.stageRows.reduce((count,stage)=>count+stage.picks.filter(pick=>pick.pilot&&pick.position).length,0),0)
-                const teamMissedCount=teamRows.reduce((sum,row)=>sum+row.missedCount,0)
+                const teamRows=qualifyingAuditPlayers.filter(row=>(row.player.team||'Без команди')===team).sort((a,b)=>a.player.name.localeCompare(b.player.name,'uk'))
+                const recorded=teamRows.reduce((sum,row)=>sum+row.recordedCount,0)
+                const reviews=teamRows.reduce((sum,row)=>sum+row.reviewCount,0)
                 return <section className="qual-audit-team" key={team}>
-                  <header><h4>{team}</h4><span>{teamRows.length} гравці</span><span>{teamPilotCount} позиційних записів</span><span>{teamMissedCount} пропусків</span></header>
+                  <header><h4>{team}</h4><span>{teamRows.length} гравців</span><span>{recorded} збережених записів</span>{reviews>0&&<span className="qual-audit-warning">{reviews} пунктів для перевірки</span>}</header>
                   <div className="qual-audit-player-list">
-                    {teamRows.map(({player,stageRows,missedCount,anomalyCount})=>{
-                      const submittedCount=stageRows.filter(row=>row.assignment).length
-                      const pilotHistory=new Map()
-                      PILOT_TEAM_ROSTER.forEach(({team,drivers})=>[
-                        ...drivers,
-                        ...(TEAM_RESERVE_PILOTS_2026[team]||[]),
-                      ].forEach(pilot=>pilotHistory.set(pilot,{pilot,team,events:[]})))
-                      const teamForPilot=pilot=>PILOT_TEAM_ROSTER.find(row=>row.drivers.includes(pilot)||
-                        (TEAM_RESERVE_PILOTS_2026[row.team]||[]).includes(pilot))?.team||'Інші'
-                      stageRows.forEach(({session,picks})=>picks.forEach(pick=>{
-                        if(!pick.pilot) return
-                        if(!pilotHistory.has(pick.pilot)) pilotHistory.set(pick.pilot,{pilot:pick.pilot,team:teamForPilot(pick.pilot),events:[]})
-                        pilotHistory.get(pick.pilot).events.push({
-                          key:`${session.id}-${pick.slot}`,
-                          label:`${session.stages?.flag||''} ${session.stages?.name||'Етап'}${pick.position?` P${pick.position}`:' · без позиції'}`.trim(),
-                        })
-                      }))
-                      const pilotHistoryTeams=PILOT_TEAM_ROSTER.map(row=>row.team)
-                      if([...pilotHistory.values()].some(row=>!pilotHistoryTeams.includes(row.team))) pilotHistoryTeams.push('Інші')
+                    {teamRows.map(row=>{
+                      const {player,stageRows,pilotMap,pilotTeams,draftRows,firstPlayedStage,recordedCount,missingCount,reviewCount}=row
                       return <details className="qual-audit-player" key={player.id}>
                         <summary>
                           <strong>{player.name}</strong>
-                          <span>{submittedCount}/{stageRows.length} етапів із записом</span>
-                          <span className={missedCount?'qual-audit-warning':''}>{missedCount} пропусків</span>
-                          <span className={anomalyCount?'qual-audit-warning':'qual-audit-ok'}>{anomalyCount} аномалій</span>
+                          <span>Початок: {firstPlayedStage?.name||'не встановлено'}</span>
+                          <span>{recordedCount}/{stageRows.length} етапів із збереженим рядком</span>
+                          {reviewCount>0&&<span className="qual-audit-warning">{reviewCount} перевірок</span>}
                         </summary>
-                        <section className="qual-audit-pilot-history" aria-label={`Використані пілоти гравця ${player.name}`}>
-                          <header><b>ПІЛОТИ ЗА КОМАНДАМИ</b><span>Показано збережені піки від Канади; порожній список означає, що пілота ще не брали.</span></header>
-                          <div className="qual-audit-pilot-teams">
-                            {pilotHistoryTeams.map(team=>{
-                              const drivers=[...pilotHistory.values()].filter(row=>row.team===team)
-                              if(!drivers.length) return null
-                              return <section className="qual-audit-pilot-team" key={team}>
-                                <h5>{team}</h5>
-                                <ul>{drivers.map(({pilot,events})=><li className={events.length?'is-used':'is-unused'} key={pilot}>
-                                  <b>{pilot}</b>
-                                  <div>{events.length
-                                    ? events.map(event=><span key={event.key}>{event.label}</span>)
-                                    : <i>Ще не використовувався</i>}</div>
-                                </li>)}</ul>
-                              </section>
+                        <div className="qual-audit-ledger">
+                          <section className="qual-audit-pilot-history" aria-label={`Пілоти із записами для ${player.name}`}>
+                            <header><b>ПІЛОТИ, ЯКІ Є В ЗАПИСАХ</b><span>Резервні й невикористані пілоти не відображаються.</span></header>
+                            {pilotMap.size===0
+                              ? <p className="qual-audit-empty">Для цього гравця немає збережених пілотних записів у кваліфікаціях від Канади.</p>
+                              : <div className="qual-audit-pilot-teams">{pilotTeams.map(pilotTeam=>{
+                                const pilots=[...pilotMap.values()].filter(item=>item.team===pilotTeam)
+                                return <section className="qual-audit-pilot-team" key={pilotTeam}><h5>{pilotTeam}</h5><ul>
+                                  {pilots.map(({pilot,events})=><li className="is-used" key={pilot}><b>{pilot}</b><div>{events.map(event=><span className={event.kind==='draft'?'is-draft':''} key={event.key}>{event.stage}{event.position?` · P${event.position}`:''}{event.kind==='draft'?' · чернетка':''}</span>)}</div></li>)}
+                                </ul></section>
+                              })}</div>}
+                          </section>
+                          <div className="qual-audit-stage-grid">
+                            {stageRows.map(({session,assignment,picks,issues,score,hasScoredSnapshot})=>{
+                              const hasRow=picks.some(pick=>pick.pilot||pick.position)
+                              return <article className={`qual-audit-stage${issues.length?' has-issues':''}`} key={session.id}>
+                                <header><b>{session.stages?.flag||''} {session.stages?.name||'Етап'}</b><small>№{session.stages?.sort_order}</small></header>
+                                {hasRow
+                                  ? <ul>{picks.map((pick,index)=><li className={`${pick.unpositioned||pick.orphanPosition||pick.repeatedEarlier||pick.repeatedThisStage?'is-anomaly':''}`} key={`${pick.slot}-${index}`}>
+                                      <span>{pick.position?`P${pick.position}`:pick.orphanPosition?`P${pick.position}`:'—'}</span><b>{pick.pilot||'пілот не вказаний'}</b>
+                                      {(pick.repeatedEarlier||pick.repeatedThisStage)&&<em>повтор</em>}
+                                    </li>)}</ul>
+                                  : <p className="qual-audit-blank">У поточній БД немає кваліфікаційного рядка для цього етапу.</p>}
+                                {assignment&&<div className="qual-audit-score">{score===null?'Бал ще не зафіксований':hasScoredSnapshot?`Збережено: ${score} балів · знімок оцінювання є`:`У полі бала: ${score} · знімка оцінювання немає, значення не підтверджене`}</div>}
+                                {issues.length>0&&<details className="qual-audit-issues"><summary>Пункти для перевірки · {issues.length}</summary><ul>{issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul></details>}
+                              </article>
                             })}
                           </div>
-                        </section>
-                        <div className="qual-audit-stage-grid">
-                          {stageRows.map(({session,assignment,picks,issues})=>{
-                            const isMissed=!assignment
-                            return <article className={`qual-audit-stage${isMissed?' is-missed':issues.length?' has-issues':''}`} key={session.id}>
-                              <header><b>{session.stages?.flag||''} {session.stages?.name||'Етап'}</b><small>№{session.stages?.sort_order}</small></header>
-                              {picks.length>0
-                                ? <ul>{picks.map((pick,index)=><li className={`${pick.unpositioned||pick.orphanPosition||pick.repeatedEarlier||pick.repeatedThisStage?'is-anomaly':''}`} key={`${pick.slot}-${index}`}>
-                                    <span>{pick.position?`P${pick.position}`:pick.orphanPosition?`P${pick.position}`:'без позиції'}</span>
-                                    <b>{pick.pilot||'пілот не вказаний'}</b>
-                                    {(pick.repeatedEarlier||pick.repeatedThisStage)&&<em>повтор</em>}
-                                  </li>)}</ul>
-                                : <p className={isMissed?'qual-audit-missed':'qual-audit-blank'}>{isMissed?'ПРОПУСК — прогноз не знайдено':'Порожній запис'}</p>}
-                              {issues.length>0&&<details className="qual-audit-issues"><summary>Деталі · {issues.length}</summary><ul>{issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul></details>}
-                            </article>
-                          })}
+                          {missingCount>0&&<p className="qual-audit-caveat">{missingCount} етапів без відповідного рядка в наявній БД. Це спостереження про дані, а не висновок про неподання прогнозу.</p>}
+                          {draftRows.length>0&&<section className="qual-audit-drafts"><h5>Чернетки · не входять до зарахованої історії</h5><div>{draftRows.map(({session,picks})=><article key={session.id}><b>{session.stages?.flag||''} {session.stages?.name||'Етап'}</b><span>{picks.filter(pick=>pick.pilot).map(pick=>`${pick.pilot}${pick.position?` · P${pick.position}`:''}`).join(' · ')}</span></article>)}</div></section>}
                         </div>
                       </details>
                     })}
@@ -1216,6 +1163,8 @@ export default function AdminPage() {
           </table>
         </>
       )}
+
+      {tab === 'vote2027' && <Vote2027AdminPanel />}
 
       {/* LOG */}
       {tab === 'log' && (

@@ -9,6 +9,7 @@ import RulesPage     from './pages/RulesPage'
 import ProfilePage   from './pages/ProfilePage'
 import SeasonLandingPage from './pages/SeasonLandingPage'
 import Season2027Page from './pages/Season2027Page'
+import Vote2027Page from './pages/Vote2027Page'
 import Layout        from './components/Layout'
 
 function RequireAuth({ children }) {
@@ -33,6 +34,7 @@ function RequireAdmin({ children }) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/vote-2027" element={<Vote2027Page />} />
       <Route path="/login" element={<AuthPage />} />
       <Route path="/reset-password" element={<ResetPage />} />
       <Route path="/" element={<RequireAuth><SeasonLandingPage /></RequireAuth>} />
