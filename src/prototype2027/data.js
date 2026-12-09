@@ -28,7 +28,7 @@ export const DEMO_PLAYERS = [
   { id: 'nika', name: 'Ніка Вольт', number: 16, teamId: 'orion', color: '#a98ac2', pattern: 'bolt' },
   { id: 'severyn', name: 'Северин Лін', number: 9, teamId: 'orion', color: '#8fc2b1', pattern: 'arc' },
   { id: 'marta', name: 'Марта Старт', number: 5, teamId: 'apex', color: '#e3b257', pattern: 'split' },
-  { id: 'orest', name: 'Орест Рівер', number: 33, teamId: 'apex', color: '#76a4d2', pattern: 'bolt' },
+  { id: 'orest', name: 'Орест Рівер', number: 64, teamId: 'apex', color: '#76a4d2', pattern: 'bolt' },
   { id: 'eva', name: 'Ева Лінія', number: 12, teamId: 'northstar', color: '#d37979', pattern: 'arc' },
   { id: 'myron', name: 'Мирон Піт', number: 7, teamId: 'northstar', color: '#b9a78c', pattern: 'split' },
 ]
