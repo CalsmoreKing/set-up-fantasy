@@ -1,3 +1,5 @@
+import { qualifyingPilotPairs } from './roster.js'
+
 export function parseOvertakeWinners(value) {
   const values = Array.isArray(value) ? value : String(value || '').split(/[,;|]/)
   return [...new Set(values.map(pilot => String(pilot || '').trim()).filter(Boolean))]
@@ -55,10 +57,11 @@ export function calcRaceScore(preds, fl, ov, results, resultFl, resultOv, stageO
 }
 
 export function calcQualScore(pilot, predPos, results) {
-  if (!pilot || !predPos) return { total: 0, breakdown: [] }
+  const position = Number(predPos)
+  if (!pilot || !Number.isInteger(position) || position < 1 || position > 22) return { total: 0, breakdown: [] }
   const actualPos = results.indexOf(pilot)
   if (actualPos === -1) return { total: 0, breakdown: [] }
-  const diff = Math.abs(predPos - 1 - actualPos)
+  const diff = Math.abs(position - 1 - actualPos)
   const points = diff === 0 ? 6 : diff === 1 ? 3 : diff === 2 ? 1 : 0
   return points > 0
     ? { total: points, breakdown: [{ label: `${pilot}: прог P${predPos} → факт P${actualPos + 1}`, pts: points }] }
@@ -70,11 +73,13 @@ export function calcPolePickScore(pilot, results, submitted = false) {
   return { total: 1, breakdown: [{ label: `Поул: ${pilot}`, pts: 1 }] }
 }
 
-export function calcQualAssignmentScore(assignment, results, stageOrder = 10) {
+export function calcQualAssignmentScore(assignment, results, stageOrder = 10, stageKey = null) {
+  // Miami qualifying is explicitly excluded from the season score table.
+  if (stageKey === 'miami') return { total: 0, breakdown: [] }
   if (Number(stageOrder) < QUAL_ROULETTE_START_SORT_ORDER) {
     return calcPolePickScore(assignment?.pole_pick, results, Boolean(assignment?.pole_pick))
   }
-  return [[assignment?.pilot_1, assignment?.pred_pos_1], [assignment?.pilot_2, assignment?.pred_pos_2], [assignment?.pilot_3, assignment?.pred_pos_3]]
+  return qualifyingPilotPairs(assignment)
     .reduce((sum, [pilot, position]) => {
       const part = calcQualScore(pilot, position, results)
       return { total: sum.total + part.total, breakdown: [...sum.breakdown, ...part.breakdown] }
@@ -114,8 +119,7 @@ export function hasForecastSubmission(forecast) {
 
 export function hasQualifyingPrediction(assignment) {
   return Boolean(assignment?.pole_pick)
-    || [[assignment?.pilot_1, assignment?.pred_pos_1], [assignment?.pilot_2, assignment?.pred_pos_2], [assignment?.pilot_3, assignment?.pred_pos_3]]
-      .some(([pilot, position]) => Boolean(pilot) && Number(position) > 0)
+    || qualifyingPilotPairs(assignment).some(([pilot, position]) => Boolean(pilot) && Number(position) > 0)
 }
 
 export function resultsList(results) {
@@ -253,11 +257,12 @@ export function recalculateQualAssignment(session, assignment, stageOrder, optio
   if (!input) return { score: savedScore, breakdown: [], recalculated: false, ruleVersion: 'legacy-no-snapshot', verifiable: false }
   const results = resultsList(session?.results)
   if (!results.length) return { score: savedScore, breakdown: [], recalculated: false, verifiable: false, ruleVersion:'no-results' }
-  const result = calcQualAssignmentScore(input, results, stageOrderOf(session, stageOrder))
+  const result = calcQualAssignmentScore(input, results, stageOrderOf(session, stageOrder), session?.stages?.key || session?.stage_key)
   const currentInput = {
-    pilot_1:assignment.pilot_1, pred_pos_1:assignment.pred_pos_1,
-    pilot_2:assignment.pilot_2, pred_pos_2:assignment.pred_pos_2,
-    pilot_3:assignment.pilot_3, pred_pos_3:assignment.pred_pos_3,
+    ...Object.fromEntries(qualifyingPilotPairs(assignment).flatMap(([pilot,position],index)=>[
+      [`pilot_${index+1}`,pilot],
+      [`pred_pos_${index+1}`,position],
+    ])),
     pole_pick:assignment.pole_pick || '',
   }
   return {

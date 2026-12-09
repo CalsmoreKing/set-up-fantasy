@@ -899,21 +899,111 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
   .stage-stepper button { width: 28px; height: 18px; }
 }
 
-/* Admin qualifying plan and event-scoped reserve controls */
-.admin-plan-card,.reserve-admin-section{background:linear-gradient(145deg,rgba(20,25,34,.96),rgba(12,15,21,.98));border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:clamp(16px,3vw,26px);margin-bottom:22px;box-shadow:0 15px 40px rgba(0,0,0,.2)}
-.admin-plan-heading,.reserve-admin-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px}
-.admin-plan-heading h2,.reserve-admin-heading h2{font-size:clamp(17px,2vw,22px);margin:5px 0 8px;color:var(--text)}
+/* Admin qualifying plan and event-scoped reserve controls use the core black/red design system. */
+.admin-plan-card,.reserve-admin-section{background:var(--card);border:1px solid var(--border);border-top:2px solid rgba(225,6,0,.55);border-radius:4px;padding:clamp(14px,2.5vw,22px);margin-bottom:18px;box-shadow:0 4px 18px rgba(0,0,0,.28)}
+.admin-plan-heading,.reserve-admin-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:15px}
+.admin-plan-heading h2,.reserve-admin-heading h2{font:800 clamp(16px,2vw,21px) 'Orbitron',sans-serif;margin:5px 0 4px;color:var(--text)}
 .admin-plan-heading p,.reserve-admin-note,.admin-plan-footnote,.team-created-note{color:var(--muted);font-size:12px;line-height:1.6;margin:0;max-width:780px}
 .admin-plan-kicker{font:700 9px 'Orbitron',sans-serif;letter-spacing:2px;color:var(--red)}
-.admin-plan-badge{border:1px solid rgba(107,255,138,.34);background:rgba(107,255,138,.08);color:var(--green);border-radius:999px;padding:8px 12px;font:700 9px 'Orbitron',sans-serif;letter-spacing:1px;white-space:nowrap}
-.admin-plan-table-wrap{overflow:auto;border:1px solid rgba(255,255,255,.07);border-radius:8px}
-.admin-plan-table{width:100%;min-width:650px;border-collapse:collapse;text-align:left}
-.admin-plan-table th{padding:12px;background:rgba(255,255,255,.035);color:var(--muted);font:700 9px 'Orbitron',sans-serif;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
-.admin-plan-table td{padding:12px;border-top:1px solid rgba(255,255,255,.055);font-size:12px;color:var(--text)}
+.admin-plan-badge{border:1px solid rgba(74,222,128,.28);background:rgba(74,222,128,.06);color:var(--green);border-radius:2px;padding:7px 10px;font:700 9px 'Orbitron',sans-serif;letter-spacing:1px;white-space:nowrap}
+.admin-plan-table-wrap{overflow:auto;border:1px solid var(--border);border-radius:3px}
+.admin-plan-table{width:100%;min-width:650px;border-collapse:collapse;text-align:left;background:#0f0f0f}
+.admin-plan-table th{padding:10px 11px;background:#151515;color:var(--red);border-bottom:1px solid rgba(225,6,0,.24);font:700 8px 'Orbitron',sans-serif;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.admin-plan-table td{padding:10px 11px;border-top:1px solid rgba(255,255,255,.055);font-size:11px;color:var(--text);vertical-align:top}
 .admin-plan-table td small{display:block;color:var(--muted);margin-top:3px}
-.admin-plan-table td b{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:7px;background:rgba(225,6,0,.12);color:#ff817c}
-.admin-plan-table .plan-remaining{color:#ffbf69;font-weight:700}.admin-plan-table .plan-complete{color:var(--green);font-weight:700}
+.admin-plan-table td b{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:3px;background:rgba(225,6,0,.12);color:#ff817c}
+.admin-plan-table .plan-remaining{color:var(--gold);font-weight:700}.admin-plan-table .plan-complete{color:var(--green);font-weight:700}
+.qual-plan-explainer{max-width:980px;margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.65}
+.qual-plan-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px}
+.qual-plan-rules>div{display:grid;gap:4px;padding:9px 10px;background:#0d0d0d;border:1px solid var(--border);border-left:2px solid rgba(225,6,0,.55);border-radius:2px}
+.qual-plan-rules b{color:var(--red);font:700 8px 'Orbitron',sans-serif;letter-spacing:.7px}
+.qual-plan-rules span{color:var(--muted);font-size:10px;line-height:1.45}
+.qual-plan-stage-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.qual-plan-stage-step{display:grid;grid-template-columns:20px 1fr;align-items:center;column-gap:7px;padding:8px 9px;background:#0d0d0d;border:1px solid var(--border);border-radius:2px}
+.qual-plan-stage-step i{grid-row:span 2;display:grid;place-items:center;width:18px;height:18px;border:1px solid currentColor;border-radius:50%;font:700 10px 'Orbitron',sans-serif;font-style:normal}
+.qual-plan-stage-step span{font:700 9px 'Orbitron',sans-serif;color:var(--text)}
+.qual-plan-stage-step small{margin-top:3px;color:var(--muted);font:600 7px 'Orbitron',sans-serif;letter-spacing:.7px}
+.qual-plan-stage-step.is-complete i{color:var(--green)}
+.qual-plan-stage-step.is-open{border-color:rgba(225,6,0,.45);background:rgba(225,6,0,.045)}
+.qual-plan-stage-step.is-open i{color:var(--red)}
+.qual-plan-audit-status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 10px;margin:0 0 12px;background:rgba(74,222,128,.035);border:1px solid rgba(74,222,128,.16);border-radius:2px}
+.qual-plan-audit-status b{color:var(--green);font:700 8px 'Orbitron',sans-serif;letter-spacing:.6px}
+.qual-plan-audit-status span{color:var(--muted);font-size:9px}
+.qualifying-edit-table{min-width:1000px}
+.qualifying-edit-table th small{display:block;margin-top:5px;color:var(--green);font:600 8px 'Orbitron',sans-serif}
+.qualifying-edit-table .qual-plan-available{background:rgba(225,6,0,.11);color:#ff817c}
+.qualifying-edit-table .qual-plan-locked{display:inline-grid;place-items:center;min-width:34px;height:32px;color:var(--muted);background:rgba(255,255,255,.045);border-radius:2px}
+.qual-plan-input{width:62px;min-height:34px;padding:5px 7px;border:1px solid #333;border-radius:2px;background:#090909;color:var(--text);font:700 12px 'Orbitron',sans-serif;text-align:center}
+.qual-plan-input:focus{outline:2px solid rgba(225,6,0,.4);border-color:var(--red)}
+.qualifying-edit-table .qual-plan-source{font:600 7px 'Orbitron',sans-serif;letter-spacing:.5px;text-align:center}
+.qual-plan-total{font-weight:700;white-space:nowrap}
+.admin-plan-table .plan-overallocated{color:#ff817c;font-weight:700}
+.qual-plan-actions{display:flex;gap:5px;white-space:nowrap}
+.qual-plan-reset,.qual-plan-save{border:1px solid var(--border);border-radius:2px;padding:7px 8px;background:#151515;color:var(--text);font:700 8px 'Orbitron',sans-serif;cursor:pointer}
+.qual-plan-save{border-color:rgba(225,6,0,.45);color:#ff817c;background:rgba(225,6,0,.09)}
+.qual-plan-reset:disabled,.qual-plan-save:disabled{opacity:.4;cursor:not-allowed}
+.qual-plan-open-forecast{border-color:rgba(225,6,0,.35)!important;color:#ff817c!important}
+.qual-plan-open-forecast:hover{background:rgba(225,6,0,.1)!important}
+.qual-used-details{margin-top:5px;max-width:230px;color:var(--muted)}
+.qual-used-details summary{cursor:pointer;font-size:9px;line-height:1.45}
+.qual-used-details summary:hover{color:var(--text)}
+.qual-used-pilot-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.qual-used-pilot-list>span{display:grid;gap:2px;padding:4px 6px;background:#151515;border:1px solid var(--border);border-radius:2px}
+.qual-used-pilot-list>span b{min-width:0;height:auto;padding:0;background:none;color:var(--text);font:600 9px Inter,sans-serif}
+.qual-used-pilot-list>span small{font-size:7px!important}
+.qual-used-repeat-note{color:#ff817c!important;line-height:1.4}
 .admin-plan-footnote{margin-top:12px;font-size:11px}
+.qual-audit-section{margin-top:22px;padding-top:18px;border-top:1px solid var(--border)}
+.qual-audit-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:14px}
+.qual-audit-heading h3{margin:4px 0 0;font:700 clamp(15px,2vw,20px) 'Orbitron',sans-serif;letter-spacing:.4px}
+.qual-audit-heading p{max-width:540px;margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+.qual-audit-empty{padding:18px;color:var(--muted);background:#0c0c0c;border:1px dashed var(--border)}
+.qual-audit-team{margin:12px 0;border:1px solid var(--border);border-radius:3px;overflow:hidden;background:#0b0b0b}
+.qual-audit-team>header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;background:#141414;border-bottom:1px solid var(--border)}
+.qual-audit-team>header h4{margin:0 auto 0 0;color:var(--text);font:700 12px 'Orbitron',sans-serif;letter-spacing:.7px}
+.qual-audit-team>header span{color:var(--muted);font-size:10px;white-space:nowrap}
+.qual-audit-player-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:8px;padding:10px}
+.qual-audit-player{align-self:start;border:1px solid #292929;border-radius:3px;background:#101010;overflow:hidden}
+.qual-audit-player>summary{display:grid;grid-template-columns:minmax(90px,1fr) auto auto auto;align-items:center;gap:8px;padding:12px;cursor:pointer;list-style:none}
+.qual-audit-player>summary::-webkit-details-marker{display:none}
+.qual-audit-player>summary::before{content:'+';grid-column:1;grid-row:1;color:var(--red);font:700 14px 'Orbitron',sans-serif}
+.qual-audit-player[open]>summary::before{content:'−'}
+.qual-audit-player>summary strong{grid-column:1;grid-row:1;padding-left:17px;color:var(--text);font:700 11px 'Orbitron',sans-serif}
+.qual-audit-player>summary span{color:var(--muted);font-size:9px;white-space:nowrap}
+.qual-audit-warning{color:#ff817c!important}
+.qual-audit-ok{color:var(--green)!important}
+.qual-audit-pilot-history{padding:0 10px 12px}
+.qual-audit-pilot-history>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 11px;background:#171717;border:1px solid #292929;border-bottom:0}
+.qual-audit-pilot-history>header b{color:#eee;font:700 9px 'Orbitron',sans-serif;letter-spacing:.45px}
+.qual-audit-pilot-history>header span{color:var(--muted);font-size:9px;text-align:right}
+.qual-audit-pilot-teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:6px;padding:7px;background:#090909;border:1px solid #292929}
+.qual-audit-pilot-team{min-width:0;border:1px solid #252525;background:#101010}
+.qual-audit-pilot-team h5{margin:0;padding:7px 8px;color:#ffaaa6;background:#191919;border-bottom:1px solid #292929;font:700 9px 'Orbitron',sans-serif;letter-spacing:.35px}
+.qual-audit-pilot-team ul{display:grid;gap:1px;margin:0;padding:0;list-style:none}
+.qual-audit-pilot-team li{display:grid;grid-template-columns:minmax(70px,.8fr) minmax(0,1.4fr);align-items:start;gap:6px;padding:6px 7px;border-top:1px solid #202020}
+.qual-audit-pilot-team li>b{color:#e7e7e7;font-size:10px}
+.qual-audit-pilot-team li>div{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+.qual-audit-pilot-team li>div span{padding:2px 4px;background:#1d2420;border:1px solid #304334;border-radius:2px;color:#c1e3c7;font-size:8px;line-height:1.35}
+.qual-audit-pilot-team li>div i{color:#777;font-size:8px;font-style:normal;line-height:1.4}
+.qual-audit-stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;padding:0 10px 10px}
+.qual-audit-stage{min-width:0;padding:10px;background:#080808;border:1px solid #292929;border-radius:2px}
+.qual-audit-stage.has-issues{border-color:rgba(255,129,124,.38)}
+.qual-audit-stage.is-missed{background:rgba(225,6,0,.035)}
+.qual-audit-stage>header{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-bottom:8px;margin-bottom:7px;border-bottom:1px solid #252525}
+.qual-audit-stage>header b{font:700 9px 'Orbitron',sans-serif;letter-spacing:.3px}
+.qual-audit-stage>header small{color:var(--muted);font-size:9px}
+.qual-audit-stage>ul,.qual-audit-issues ul{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.qual-audit-stage>ul li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:29px;padding:4px 6px;background:#111;border:1px solid #202020;border-radius:2px}
+.qual-audit-stage>ul li>span{color:#ff817c;font:700 9px 'Orbitron',sans-serif}
+.qual-audit-stage>ul li>b{overflow-wrap:anywhere;color:#eee;font-size:11px}
+.qual-audit-stage>ul li em{color:#ff817c;font-size:8px;font-style:normal;text-transform:uppercase}
+.qual-audit-stage>ul li.is-anomaly{border-color:rgba(255,129,124,.42)}
+.qual-audit-missed,.qual-audit-blank{margin:0;padding:9px 7px;color:var(--muted);font:700 9px 'Orbitron',sans-serif;letter-spacing:.4px}
+.qual-audit-missed{color:#ff817c}
+.qual-audit-issues{margin-top:7px;padding-top:6px;border-top:1px solid #252525}
+.qual-audit-issues>summary{cursor:pointer;color:#ff817c;font-size:9px}
+.qual-audit-issues ul{margin-top:6px;color:#d69a97;font-size:9px;line-height:1.4}
+@media(max-width:680px){.qual-plan-rules{grid-template-columns:1fr}.qual-plan-stage-track{grid-template-columns:1fr}.qual-plan-stage-step{grid-template-columns:20px 1fr}.qual-plan-audit-status{display:grid}.qual-plan-open-forecast{width:100%}.qual-audit-heading{align-items:start;display:grid}.qual-audit-player>summary{grid-template-columns:1fr 1fr}.qual-audit-player>summary strong{grid-column:1;grid-row:1}.qual-audit-player>summary span{white-space:normal}.qual-audit-stage-grid{grid-template-columns:1fr}}
 .reserve-stage-select{display:grid;gap:6px;min-width:min(100%,260px);font-size:10px;color:var(--muted)}
 .reserve-select{appearance:auto;min-width:0;width:100%;background:#171c25!important;color:#f3f4f6!important;border:1px solid #3b4452!important;border-radius:7px;padding:10px 11px;font-family:inherit;font-size:12px;font-weight:500;outline:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
 .reserve-select:focus{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(225,6,0,.13)}
@@ -957,15 +1047,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .admin-recalc-btn{padding:7px 11px!important;font-size:9px!important;border-color:rgba(255,190,70,.35)!important;color:#ffd27d!important}
 .admin-recalc-btn:not(:disabled):hover{background:rgba(255,190,70,.12)!important}
 .admin-recalc-btn:disabled{opacity:.38;cursor:not-allowed}
-.overtake-picker{position:relative;width:100%;min-width:0}
-.overtake-picker-trigger{display:flex!important;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;cursor:pointer;text-align:left;overflow:hidden}
-.overtake-picker-trigger span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.overtake-picker-menu{position:absolute;z-index:50;top:calc(100% + 5px);right:0;left:0;min-width:200px;max-height:260px;overflow-y:auto;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:7px;box-shadow:0 12px 30px rgba(0,0,0,.55)}
-.overtake-picker-option{display:flex;align-items:center;gap:9px;padding:7px 5px;color:var(--text);font-size:12px;white-space:nowrap;cursor:pointer;border-radius:4px}
-.overtake-picker-option:hover{background:rgba(255,255,255,.06)}
-.overtake-picker-option input{accent-color:var(--red);margin:0}
-.overtake-picker-apply{width:100%;margin-top:7px;padding:9px 10px;border:0;border-radius:5px;background:var(--red);color:#fff;font:700 9px 'Orbitron',sans-serif;letter-spacing:.8px;cursor:pointer}
-.overtake-picker-apply:hover{filter:brightness(1.12)}
 
 /* Manual forecast review cards mirror the forecasts player-card layout. */
 .admin-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -1034,3 +1115,312 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .rules-page>.rules-section .rules-table{margin:8px 0 10px;min-width:440px}
 .rules-page>.rules-section .rules-table th{font-size:8px;letter-spacing:.8px;padding:8px}
 .rules-page>.rules-section .rules-table td{font-size:11px;padding:8px}
+
+/* Evidence-based qualifying journal */
+.qual-audit-ledger{padding:0 10px 12px}
+.qual-audit-ledger .qual-audit-empty{margin:0;padding:10px;font-size:10px;line-height:1.5}
+.qual-audit-pilot-team li>div span.is-draft{background:#292216;border-color:#574321;color:#f0d39a}
+.qual-audit-stage .qual-audit-blank{font-size:10px;line-height:1.5;letter-spacing:0;color:#a9a9a9}
+.qual-audit-score{margin-top:8px;padding-top:7px;border-top:1px solid #252525;color:#aaa;font-size:9px;line-height:1.5}
+.qual-audit-caveat{margin:0 10px 10px;padding:8px 10px;background:#15130e;border-left:2px solid #9c7934;color:#cfbd94;font-size:9px;line-height:1.5}
+.qual-audit-drafts{margin:0 10px 10px;padding:10px;background:#12110e;border:1px solid #42371e}
+.qual-audit-drafts h5{margin:0 0 8px;color:#e8cb8b;font:700 9px 'Orbitron',sans-serif;letter-spacing:.35px}
+.qual-audit-drafts>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+.qual-audit-drafts article{display:grid;gap:4px;padding:8px;background:#191711;border:1px solid #332b1d;color:#d9cba8;font-size:9px;line-height:1.4}
+.qual-audit-drafts article b{color:#fff;font:700 9px 'Orbitron',sans-serif}
+
+/* Shared, browser-local results sandbox with a compact season standings preview. */
+.actual-results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin: 4px 0 18px;
+}
+.actual-results-panel,
+.live-season-preview {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: linear-gradient(145deg, rgba(255,255,255,.025), rgba(255,255,255,.008));
+}
+.actual-results-panel .divider { display: none; }
+.actual-results-panel .section-label { margin-top: 12px; }
+.live-season-kicker {
+  color: var(--gold);
+  font: 700 9px 'Orbitron', sans-serif;
+  letter-spacing: .8px;
+}
+.live-season-preview { display: flex; flex-direction: column; min-height: 0; }
+.live-season-preview > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 9px; border-bottom: 1px solid var(--border); }
+.live-season-preview h2 { margin: 4px 0 0; color: var(--text); font: 700 15px 'Orbitron', sans-serif; letter-spacing: -.2px; }
+.live-preview-status { flex: 0 0 auto; color: var(--muted); font: 700 8px 'Orbitron', sans-serif; letter-spacing: .5px; }
+.live-preview-status.is-live { color: var(--green); }
+.live-preview-privacy { margin: 8px 0 3px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+.live-preview-table-wrap { overflow: auto; flex: 1; min-height: 180px; max-height: 430px; }
+.live-preview-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+.live-preview-table th { position: sticky; top: 0; z-index: 1; padding: 7px 5px; background: #151515; color: var(--muted); text-align: left; font: 700 8px 'Orbitron', sans-serif; letter-spacing: .35px; white-space: nowrap; }
+.live-preview-table td { padding: 6px 5px; border-bottom: 1px solid rgba(255,255,255,.055); color: var(--muted); white-space: nowrap; }
+.live-preview-table tbody tr:nth-child(-n+3) td:first-child { color: var(--gold); font-weight: 700; }
+.live-preview-table .live-preview-player { overflow: hidden; max-width: 150px; color: var(--text); text-overflow: ellipsis; }
+.live-preview-table td:nth-child(4) { font: 700 9px 'Orbitron', sans-serif; }
+.live-preview-table td:last-child { text-align: right; color: var(--text); font: 700 10px 'Orbitron', sans-serif; }
+.live-preview-table td:last-child small { color: var(--green); font-size: 8px; }
+.live-preview-table .movement-up { color: var(--green); }
+.live-preview-table .movement-down { color: #ff7777; }
+.live-preview-footnote { margin: 8px 0 0; color: var(--muted); font-size: 9px; line-height: 1.4; }
+@media (max-width: 900px) {
+  .actual-results-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .actual-results-panel, .live-season-preview { padding: 8px; }
+  .live-preview-table-wrap { max-height: min(430px, 60vh); }
+  .live-season-preview h2 { font-size: 12px; }
+}
+@media (max-width: 520px) {
+  .actual-results-panel, .live-season-preview { padding: 6px; }
+  .live-season-preview h2 { font-size: 13px; }
+  .live-preview-table { font-size: 9px; }
+  .live-preview-table th { font-size: 7px; }
+  .live-preview-table td { padding: 6px 3px; }
+  .live-preview-table .live-preview-player { max-width: 105px; }
+}
+
+/* ── Season-end Hall of Fame landing ───────────────────────────── */
+.season-hall-page {
+  position: relative; z-index: 2; width: 100%; max-width: none; min-height: 100dvh;
+  margin: 0; padding: 24px clamp(18px, 5vw, 76px) 20px;
+  overflow: hidden; isolation: isolate;
+  color: #f5f3ee; background: #050505;
+}
+.season-hall-page::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(140, 102, 34, .13), transparent 40%),
+    radial-gradient(ellipse at 50% 53%, rgba(225, 6, 0, .095), transparent 50%),
+    linear-gradient(180deg, #050505 0%, #090909 55%, #050505 100%);
+}
+.hall-topline { display: flex; align-items: center; gap: 16px; min-height: 40px; max-width: 1320px; margin: 0 auto; }
+.hall-brand { display: flex; align-items: center; gap: 9px; color: #eee; font: 900 10px 'Orbitron', sans-serif; letter-spacing: 2px; }
+.hall-brand-mark { display: grid; width: 30px; height: 30px; place-items: center; color: #050505; background: #e10600; font: 900 10px 'Orbitron', sans-serif; transform: skew(-9deg); }
+.hall-season-tag { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: #aaa; font: 700 8px 'Orbitron', sans-serif; letter-spacing: 1.4px; }
+.hall-season-tag i, .season-2027-status i { width: 6px; height: 6px; border-radius: 50%; background: #efb64c; box-shadow: 0 0 12px rgba(239,182,76,.8); }
+.hall-admin-2027 { padding: 8px 12px; border: 1px solid rgba(225,6,0,.45); color: #f3f0e9; background: rgba(225,6,0,.1); font: 800 9px 'Orbitron', sans-serif; letter-spacing: 1px; cursor: pointer; transition: .2s; }
+.hall-admin-2027 span { margin-left: 7px; color: #e10600; }
+.hall-admin-2027:hover { border-color: #e10600; background: rgba(225,6,0,.2); }
+.hall-archive-top-link { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.2); color: #ddd; background: rgba(255,255,255,.035); font: 700 8px 'Orbitron', sans-serif; letter-spacing: .8px; cursor: pointer; transition: .2s; }
+.hall-archive-top-link span { color: #e10600; font-size: 12px; }
+.hall-archive-top-link:hover { border-color: #e10600; color: #fff; background: rgba(225,6,0,.12); }
+.hall-hero { max-width: 1320px; margin: clamp(34px, 6vh, 68px) auto 28px; text-align: center; }
+.hall-eyebrow, .hall-section-heading, .hall-stat span, .hall-footer > span, .hall-footer small { font-family: 'Orbitron', sans-serif; font-weight: 700; }
+.hall-eyebrow { color: #c2944d; font-size: 8px; letter-spacing: 3px; }
+.hall-hero h1 { margin: 10px 0 8px; color: #f7f4eb; font: 900 clamp(34px, 5vw, 62px)/1.05 'Orbitron', sans-serif; letter-spacing: 3px; }
+.hall-hero h1 span { color: #e10600; }
+.hall-intro { max-width: 540px; margin: 0 auto; color: #92908c; font-size: 12px; line-height: 1.7; }
+.hall-section, .hall-constructor-section { max-width: 1040px; margin: 0 auto; }
+.hall-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.1); color: #777; font-size: 7px; letter-spacing: 1.6px; }
+.hall-section-heading b { color: #d3b275; font-size: 8px; }
+.hall-podium { display: grid; grid-template-columns: 1fr 1.13fr 1fr; align-items: end; gap: 12px; padding: 18px 0 0; }
+.hall-player-card { --medal: #b98842; position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; overflow: hidden; padding: 17px 12px 0; border: 1px solid rgba(255,255,255,.09); border-bottom: 0; background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); text-align: center; }
+.hall-player-card::before { content: ''; position: absolute; top: 0; left: 14%; right: 14%; height: 1px; background: var(--medal); box-shadow: 0 0 16px var(--medal); }
+.hall-player-light { position: absolute; top: -50px; left: 50%; width: 180px; height: 90px; border-radius: 50%; background: var(--medal); opacity: .12; filter: blur(50px); transform: translateX(-50%); pointer-events: none; }
+.hall-gold { --medal: #f2c76c; }
+.hall-silver { --medal: #aab5c4; }
+.hall-bronze { --medal: #c68155; }
+.hall-player-card h2 { position: relative; max-width: 100%; overflow: hidden; margin: 12px 0 4px; color: #f5f2eb; font: 800 clamp(13px, 1.5vw, 18px) 'Orbitron', sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.hall-player-team { position: relative; overflow: hidden; max-width: 100%; color: #8e8a83; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.hall-player-points { position: relative; margin: 10px 0 12px; color: var(--medal); font: 900 20px 'Orbitron', sans-serif; }
+.hall-player-points small, .hall-constructor-points small { color: #80796c; font-size: 7px; letter-spacing: 1px; }
+.hall-podium-step { display: grid; width: 100%; min-height: 48px; place-items: center; margin-top: auto; border-top: 1px solid rgba(255,255,255,.07); color: var(--medal); font: 900 13px 'Orbitron', sans-serif; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(0,0,0,.3)); }
+.hall-step-1 { min-height: 68px; }
+.hall-step-2 { min-height: 48px; }
+.hall-step-3 { min-height: 36px; }
+.hall-constructor-section { margin-top: 24px; }
+.hall-constructor-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; padding-top: 10px; }
+.hall-constructor-row { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 63px; padding: 9px 10px; border: 1px solid rgba(255,255,255,.08); border-left: 2px solid var(--constructor-color, #777); background: rgba(255,255,255,.025); }
+.hall-constructor-1 { --constructor-color: #f2c76c; }
+.hall-constructor-2 { --constructor-color: #aab5c4; }
+.hall-constructor-3 { --constructor-color: #c68155; }
+.hall-constructor-glyph { color: var(--constructor-color); font-size: 16px; }
+.hall-constructor-info { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.hall-constructor-info strong { overflow: hidden; color: #e9e5dc; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.hall-constructor-info span { overflow: hidden; color: #7f7b74; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.hall-constructor-points { color: #e1c583; font: 800 12px 'Orbitron', sans-serif; white-space: nowrap; }
+.hall-stats { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 1040px; margin: 20px auto 0; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); }
+.hall-stat { display: flex; min-height: 58px; flex-direction: column; justify-content: center; gap: 5px; padding: 8px 10px; border-right: 1px solid rgba(255,255,255,.07); text-align: center; }
+.hall-stat:last-child { border-right: 0; }
+.hall-stat strong { color: #ede8dd; font: 800 15px 'Orbitron', sans-serif; }
+.hall-stat span { color: #77736b; font-size: 6px; letter-spacing: 1px; }
+.hall-stat-highlight strong { color: #e10600; }
+.hall-actions { display: flex; justify-content: center; margin: 20px 0 22px; }
+.hall-archive-button { display: flex; align-items: center; gap: 22px; padding: 13px 18px; border: 1px solid rgba(225,6,0,.72); color: #fff; background: linear-gradient(110deg, rgba(225,6,0,.16), rgba(225,6,0,.035)); font: 700 9px 'Orbitron', sans-serif; letter-spacing: 1.2px; cursor: pointer; transition: .2s; }
+.hall-archive-button b { color: #e10600; font-size: 15px; }
+.hall-archive-button:hover { border-color: #ff3027; background: rgba(225,6,0,.22); transform: translateY(-1px); }
+.hall-loading, .hall-empty { padding: 24px 10px; color: #8b857a; text-align: center; font: 700 8px 'Orbitron', sans-serif; letter-spacing: 1.4px; }
+.hall-error { color: #ff837d; }
+.hall-footer { display: flex; align-items: center; justify-content: center; gap: 8px 14px; flex-wrap: wrap; max-width: 1040px; margin: 0 auto; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.06); }
+.hall-footer > span { color: #69665f; font-size: 6px; letter-spacing: 1.3px; }
+.hall-footer strong { color: #cfc9bd; font: 800 9px 'Orbitron', sans-serif; letter-spacing: .5px; }
+.hall-footer strong span, .hall-footer small { color: #e10600; }
+.hall-footer small { font-size: 7px; letter-spacing: 1.5px; }
+
+/* Admin-only 2027 workbench landing */
+.season-2027-page { position: relative; z-index: 2; display: flex; min-height: 100dvh; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 30px 20px; color: #f4f1eb; background: radial-gradient(ellipse at 50% 55%, rgba(225,6,0,.12), transparent 45%), #050505; text-align: center; }
+.season-2027-page::before { position: absolute; inset: 0; border: 1px solid rgba(255,255,255,.035); content: ''; pointer-events: none; }
+.season-2027-back { position: absolute; top: 28px; left: clamp(20px, 5vw, 70px); border: 0; color: #96918a; background: none; font: 700 8px 'Orbitron', sans-serif; letter-spacing: 1.2px; cursor: pointer; }
+.season-2027-back:hover { color: white; }
+.season-2027-mark { margin-bottom: 34px; color: #f4f0e8; font: 900 14px 'Orbitron', sans-serif; letter-spacing: 3px; }
+.season-2027-mark span { color: #e10600; }
+.season-2027-rule { width: min(260px, 55vw); height: 1px; background: linear-gradient(90deg, transparent, #e10600, transparent); }
+.season-2027-kicker { margin: 27px 0 12px; color: #c38d55; font: 700 8px 'Orbitron', sans-serif; letter-spacing: 2.4px; }
+.season-2027-page h1 { color: #f4f1eb; font: 900 clamp(54px, 11vw, 120px)/.95 'Orbitron', sans-serif; letter-spacing: 5px; }
+.season-2027-page h1 span { color: #e10600; }
+.season-2027-copy { margin-top: 22px; color: #aaa49a; font-size: 12px; line-height: 1.9; }
+.season-2027-status { display: flex; align-items: center; gap: 9px; margin-top: 40px; padding: 10px 13px; border: 1px solid rgba(195,141,85,.2); color: #bfaa86; font: 700 7px 'Orbitron', sans-serif; letter-spacing: 1.5px; }
+.season-2027-loading { display: grid; min-height: 100dvh; place-items: center; color: #e10600; background: #050505; font: 800 11px 'Orbitron', sans-serif; letter-spacing: 2px; }
+
+@media (min-width: 1000px) and (min-height: 850px) {
+  .season-hall-page { display: flex; flex-direction: column; justify-content: center; }
+  .hall-hero { margin-top: clamp(28px, 4vh, 48px); }
+}
+@media (max-width: 700px) {
+  .season-hall-page { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .hall-topline { gap: 9px; }
+  .hall-brand { font-size: 8px; letter-spacing: 1px; }
+  .hall-season-tag { font-size: 6px; letter-spacing: .8px; }
+  .hall-admin-2027 { padding: 7px 8px; font-size: 8px; }
+  .hall-hero { margin: 34px auto 24px; }
+  .hall-hero h1 { letter-spacing: 1px; }
+  .hall-intro { max-width: 350px; font-size: 11px; }
+  .hall-podium { gap: 6px; padding-top: 13px; }
+  .hall-player-card { padding: 13px 5px 0; }
+  .hall-player-card h2 { font-size: clamp(10px, 3vw, 15px); }
+  .hall-player-team { font-size: 8px; }
+  .hall-player-points { font-size: 15px; }
+  .hall-step-1 { min-height: 54px; }
+  .hall-step-2 { min-height: 40px; }
+  .hall-step-3 { min-height: 30px; }
+  .hall-constructor-list { grid-template-columns: 1fr; gap: 6px; }
+  .hall-constructor-row { min-height: 53px; }
+  .hall-stats { grid-template-columns: repeat(3, 1fr); }
+  .hall-stat { min-height: 52px; }
+  .hall-stat:nth-child(3) { border-right: 0; }
+  .hall-stat:nth-child(n+4) { border-top: 1px solid rgba(255,255,255,.07); }
+  .hall-footer { flex-direction: column; gap: 7px; text-align: center; }
+}
+@media (max-width: 380px) {
+  .hall-brand { gap: 5px; font-size: 7px; }
+  .hall-brand-mark { width: 25px; height: 25px; font-size: 8px; }
+  .hall-season-tag { font-size: 5px; }
+  .hall-section-heading { font-size: 6px; letter-spacing: .8px; }
+  .hall-section-heading b { font-size: 7px; }
+  .hall-player-points { font-size: 13px; }
+  .hall-constructor-points { font-size: 10px; }
+}
+
+/* Readable season-finale typography, tuned for small phone screens. */
+.hall-season-tag { font-size: 10px; letter-spacing: 1.5px; }
+.hall-hero { margin: clamp(24px, 4vh, 44px) auto 18px; }
+.hall-hero h1 { font-size: clamp(48px, 7vw, 82px); letter-spacing: 4px; }
+.hall-podium { gap: 16px; padding-top: 14px; }
+.hall-player-card { padding: 20px 14px 0; }
+.hall-player-card h2 { margin-top: 15px; font-size: clamp(18px, 2vw, 25px); }
+.hall-player-team { font-size: 13px; }
+.hall-player-points { margin: 13px 0 16px; font-size: 29px; }
+.hall-player-points small, .hall-constructor-points small { font-size: 10px; }
+.hall-podium-step { font-size: 17px; }
+.hall-constructor-section { margin-top: 25px; }
+.hall-constructor-list { gap: 12px; padding-top: 0; }
+.hall-constructor-row { gap: 12px; min-height: 77px; padding: 12px 14px; }
+.hall-constructor-glyph { font-size: 21px; }
+.hall-constructor-info { gap: 6px; }
+.hall-constructor-info strong { font-size: 13px; }
+.hall-constructor-info span { font-size: 11px; }
+.hall-constructor-points { font-size: 16px; }
+.hall-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1040px; margin: 24px auto 0; }
+.hall-highlight-card { position: relative; display: flex; min-width: 0; min-height: 150px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 7px; overflow: hidden; padding: 17px 18px; border: 1px solid rgba(255,255,255,.1); background: linear-gradient(140deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); }
+.hall-highlight-card::after { position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: #b88b46; content: ''; }
+.hall-highlight-title { max-width: calc(100% - 32px); color: #a9a296; font: 700 10px 'Orbitron', sans-serif; letter-spacing: 1px; line-height: 1.5; }
+.hall-highlight-value { color: #f1d394; font: 900 clamp(21px, 2.3vw, 30px) 'Orbitron', sans-serif; }
+.hall-highlight-name { overflow: hidden; max-width: 100%; color: #f4f0e8; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.hall-highlight-detail { color: #918c82; font-size: 12px; line-height: 1.5; }
+.hall-actions { margin: 22px 0 25px; }
+.hall-archive-button { gap: 25px; padding: 16px 21px; font-size: 12px; letter-spacing: 1px; }
+.hall-footer { padding-top: 15px; }
+.hall-footer strong { font-size: 14px; letter-spacing: .3px; }
+
+@media (min-width: 1000px) and (min-height: 850px) {
+  .hall-hero { margin-top: clamp(20px, 3vh, 34px); }
+  .hall-player-card { min-height: 230px; }
+  .hall-gold { min-height: 250px; }
+}
+@media (max-width: 700px) {
+  .season-hall-page { padding: 18px 14px calc(24px + env(safe-area-inset-bottom)); }
+  .hall-topline { gap: 8px; }
+  .hall-brand { gap: 7px; font-size: 9px; letter-spacing: 1px; }
+  .hall-brand-mark { width: 28px; height: 28px; font-size: 9px; }
+  .hall-season-tag { font-size: 8px; letter-spacing: .7px; }
+  .hall-admin-2027 { padding: 8px 10px; font-size: 9px; }
+  .hall-archive-top-link { padding: 8px 7px; font-size: 8px; }
+  .hall-hero { margin: 26px auto 15px; }
+  .hall-hero h1 { font-size: clamp(40px, 11vw, 60px); letter-spacing: 1px; }
+  .hall-podium { gap: 7px; padding-top: 12px; }
+  .hall-player-card { padding: 15px 5px 0; }
+  .hall-player-card h2 { margin: 12px 0 5px; font-size: clamp(13px, 4vw, 18px); }
+  .hall-player-team { font-size: 11px; }
+  .hall-player-points { margin: 11px 0 13px; font-size: clamp(17px, 5vw, 23px); }
+  .hall-player-points small { font-size: 8px; }
+  .hall-step-1 { min-height: 52px; }
+  .hall-step-2 { min-height: 39px; }
+  .hall-step-3 { min-height: 30px; }
+  .hall-constructor-section { margin-top: 18px; }
+  .hall-constructor-list { grid-template-columns: 1fr; gap: 7px; }
+  .hall-constructor-row { min-height: 61px; padding: 9px 11px; }
+  .hall-constructor-info strong { font-size: 14px; }
+  .hall-constructor-info span { font-size: 11px; }
+  .hall-constructor-points { font-size: 15px; }
+  .hall-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+  .hall-highlight-card { min-height: 138px; padding: 14px 13px; gap: 6px; }
+  .hall-highlight-title { font-size: 9px; letter-spacing: .5px; }
+  .hall-highlight-value { font-size: clamp(19px, 6vw, 26px); }
+  .hall-highlight-name { font-size: 14px; }
+  .hall-highlight-detail { font-size: 11px; }
+  .hall-actions { margin: 18px 0 21px; }
+  .hall-archive-button { width: 100%; justify-content: center; padding: 15px 12px; font-size: 11px; }
+  .hall-footer strong { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .hall-brand { font-size: 8px; }
+  .hall-brand-mark { width: 25px; height: 25px; }
+  .hall-season-tag { font-size: 7px; }
+  .hall-archive-top-link { gap: 4px; padding: 7px 5px; font-size: 7px; }
+  .hall-admin-2027 { padding: 7px 6px; font-size: 8px; }
+  .hall-player-card h2 { font-size: 12px; }
+  .hall-highlight-card { min-height: 132px; padding: 12px 10px; }
+  .hall-highlight-title { font-size: 8px; }
+  .hall-highlight-name { font-size: 12px; }
+  .hall-highlight-detail { font-size: 10px; }
+}
+
+/* Hall of fame: six evenly balanced achievements, readable at phone widths. */
+.hall-constructor-logo { display: block; width: 42px; height: 32px; flex: 0 0 42px; object-fit: contain; }
+.hall-highlight-title { max-width: 100%; font-size: 11px; letter-spacing: .7px; line-height: 1.45; }
+.hall-highlight-value { font-size: clamp(22px, 2.4vw, 30px); }
+.hall-highlight-name { font-size: 16px; }
+.hall-highlight-detail { font-size: 13px; }
+@media (max-width: 700px) {
+  .hall-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .hall-highlight-card { min-height: 158px; padding: 14px 12px; }
+  .hall-highlight-title { font-size: 11px; letter-spacing: .35px; }
+  .hall-highlight-value { font-size: clamp(20px, 6vw, 26px); }
+  .hall-highlight-name { font-size: 15px; }
+  .hall-highlight-detail { font-size: 12px; line-height: 1.45; }
+}
+@media (max-width: 380px) {
+  .hall-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .hall-highlight-card { min-height: 166px; padding: 12px 9px; }
+  .hall-highlight-title { font-size: 11px; }
+  .hall-highlight-value { font-size: 19px; }
+  .hall-highlight-name { font-size: 14px; }
+  .hall-highlight-detail { font-size: 12px; }
+  .hall-constructor-logo { width: 36px; height: 28px; flex-basis: 36px; }
+}

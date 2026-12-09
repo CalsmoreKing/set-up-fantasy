@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase, TEAM_META } from '../lib/supabase'
+import { supabase, TEAM_META, QUALIFYING_PILOT_COLUMNS } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import StatsModal from '../components/StatsModal'
 import PodiumCalendar from '../components/PodiumCalendar'
@@ -72,7 +72,7 @@ export default function StandingsPage() {
           if (!session.committed) continue
           if (session.type === 'qual') {
             const { data: assignments, error } = await supabase.from('qual_assignments')
-              .select('player_id,score,pole_pick,pilot_1,pred_pos_1,pilot_2,pred_pos_2,pilot_3,pred_pos_3')
+              .select(`player_id,score,pole_pick,${QUALIFYING_PILOT_COLUMNS}`)
               .eq('session_id', session.id)
             if (error) throw error
             ;(assignments || []).forEach(assignment => {
@@ -189,7 +189,7 @@ export default function StandingsPage() {
                 <tr key={p.id} className={rank<=3?`p${rank}`:''}>
                   <td><span className={`rank${rank<=3?` r${rank}`:''}`}>{rank}</span></td>
                   <td><RankArrow delta={p.last_rank_delta} /></td>
-                  <td><button type="button" className="player-name-action" onClick={() => navigate(`/profile?player=${encodeURIComponent(p.id)}`)}>{p.name}</button></td>
+                  <td><button type="button" className="player-name-action" onClick={() => navigate(`/archive/profile?player=${encodeURIComponent(p.id)}`)}>{p.name}</button></td>
                   <td><span className="team-badge" style={{borderColor:tc,color:tc}}>{code} · {p.team}</span></td>
                   <td>
                     <span className="score-total">{p.base_pts}</span>
@@ -268,7 +268,7 @@ export default function StandingsPage() {
                 const sc = stageScores[p.id] || {}
                 return (
                   <tr key={p.id}>
-                    <td><button type="button" className="player-name-action" onClick={() => navigate(`/profile?player=${encodeURIComponent(p.id)}`)}>{p.name}</button></td>
+                    <td><button type="button" className="player-name-action" onClick={() => navigate(`/archive/profile?player=${encodeURIComponent(p.id)}`)}>{p.name}</button></td>
                     <td style={{fontFamily:'Orbitron,sans-serif',fontSize:12,color:sc.qual?'var(--text)':'var(--muted)'}}>
                       {sc.qual ?? '—'}
                     </td>

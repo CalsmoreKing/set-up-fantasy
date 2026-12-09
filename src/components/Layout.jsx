@@ -10,11 +10,11 @@ export default function Layout() {
   const loc = useLocation()
   const [bulkOpen, setBulkOpen] = useState(false)
 
-  const isMain   = loc.pathname === '/'
-  const isTable  = loc.pathname === '/table'
-  const isRules  = loc.pathname === '/rules'
-  const isProfile = loc.pathname === '/profile'
-  const isAdminP = loc.pathname === '/admin'
+  const isMain   = loc.pathname === '/archive'
+  const isTable  = loc.pathname === '/archive/table'
+  const isRules  = loc.pathname === '/archive/rules'
+  const isProfile = loc.pathname === '/archive/profile'
+  const isAdminP = loc.pathname === '/archive/admin'
 
   return (
     <>
@@ -33,11 +33,11 @@ export default function Layout() {
         </div>
 
         <nav className="header-nav">
-          <button className={`nav-btn${isMain?' active':''}`}  onClick={()=>nav('/')}>ПРОГНОЗИ</button>
-          <button className={`nav-btn${isTable?' active':''}`} onClick={()=>nav('/table')}>ТАБЛИЦЯ</button>
-          <button className={`nav-btn${isRules?' active':''}`}   onClick={()=>nav('/rules')}>ПРАВИЛА</button>
-          <button className={`nav-btn${isProfile?' active':''}`} onClick={()=>nav('/profile')}>ПРОФІЛЬ</button>
-          {isAdmin && <button className={`nav-btn${isAdminP?' active':''}`} onClick={()=>nav('/admin')}>АДМІН</button>}
+          <button className={`nav-btn${isMain?' active':''}`}  onClick={()=>nav('/archive')}>ПРОГНОЗИ</button>
+          <button className={`nav-btn${isTable?' active':''}`} onClick={()=>nav('/archive/table')}>ТАБЛИЦЯ</button>
+          <button className={`nav-btn${isRules?' active':''}`}   onClick={()=>nav('/archive/rules')}>ПРАВИЛА</button>
+          <button className={`nav-btn${isProfile?' active':''}`} onClick={()=>nav('/archive/profile')}>ПРОФІЛЬ</button>
+          {isAdmin && <button className={`nav-btn${isAdminP?' active':''}`} onClick={()=>nav('/archive/admin')}>АДМІН</button>}
           {isAdmin && (
             <button className={`nav-btn${bulkOpen?' active':''}`} onClick={()=>setBulkOpen(true)}>
               ІМПОРТ ▼
@@ -53,16 +53,16 @@ export default function Layout() {
 
       {/* Mobile bottom nav */}
       <nav className="bottom-nav">
-        <button className={`bottom-nav-btn${isMain?' active':''}`}  onClick={()=>nav('/')}>
+        <button className={`bottom-nav-btn${isMain?' active':''}`}  onClick={()=>nav('/archive')}>
           <span className="icon">🏁</span>ПРОГНОЗИ
         </button>
-        <button className={`bottom-nav-btn${isTable?' active':''}`} onClick={()=>nav('/table')}>
+        <button className={`bottom-nav-btn${isTable?' active':''}`} onClick={()=>nav('/archive/table')}>
           <span className="icon">🏆</span>ТАБЛИЦЯ
         </button>
-        <button className={`bottom-nav-btn${isRules?' active':''}`} onClick={()=>nav('/rules')}>
+        <button className={`bottom-nav-btn${isRules?' active':''}`} onClick={()=>nav('/archive/rules')}>
           <span className="icon">📖</span>ПРАВИЛА
         </button>
-        <button className={`bottom-nav-btn${isProfile?' active':''}`} onClick={()=>nav('/profile')}>
+        <button className={`bottom-nav-btn${isProfile?' active':''}`} onClick={()=>nav('/archive/profile')}>
           <span className="icon">👤</span>ПРОФІЛЬ
         </button>
         {isAdmin && (
@@ -71,7 +71,7 @@ export default function Layout() {
           </button>
         )}
         {isAdmin && (
-          <button className={`bottom-nav-btn${isAdminP?' active':''}`} onClick={()=>nav('/admin')}>
+          <button className={`bottom-nav-btn${isAdminP?' active':''}`} onClick={()=>nav('/archive/admin')}>
             <span className="icon">⚙️</span>АДМІН
           </button>
         )}

@@ -1,21 +1,23 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { PILOTS, calcRaceScore, calcQualAssignmentScore, calcSprintScore, USED_PILOTS, TEAM_META } from '../lib/supabase'
+import { PILOTS, calcRaceScore, calcQualAssignmentScore, calcSprintScore, TEAM_META, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, isFinalThreeQualifyingStage, qualifyingSeedPilotsForStage, qualifyingDisplaySlotCount } from '../lib/supabase'
 import { supabase } from '../lib/supabase'
-import { normalizeStageDriver, priorQualAssignments, teammatePilotsAssignedForSession } from '../lib/roster'
+import { normalizeStageDriver, qualifyingPilotSlotKey, priorQualAssignments, teammatePilotsAssignedForSession } from '../lib/roster'
 import { calcSprintPickPoints, isOvertakeWinner } from '../lib/scoring'
+import { hasDuplicatePredictions } from '../lib/predictionValidation'
 
 export default function PlayerCard({
   player, teamColor, sessionType, session, forecast, qualAssign,
   results, flResult, ovResult, isMe, isAdmin, isLocked, isDouble,
   stageKey, stageOrder = 10, allQualAssign, allQualPlayerTeams = {}, onSaveForecast, onSaveQual, onSavePolePick, teamSiblingId,
-  forecastHidden, liveScore, liveRank, formData, driverOptions = PILOTS, pilotSubstitutions = [], qualSlotCount = 1,
+  forecastHidden, liveScore, liveRank, formData, driverOptions = PILOTS, pilotSubstitutions = [], pilotHistoryChanges = [], qualSlotCount = 1,
   editorOnly = false, saveDelay = 600
 }) {
   const teamCode = TEAM_META[player.team]?.code || player.team.slice(0,3).toUpperCase()
   const pilotOptions = ['', ...driverOptions]
-  const slotCount = Math.max(0, Math.min(3, Number(qualSlotCount) || 0))
+  const slotCount = qualifyingDisplaySlotCount(qualSlotCount,qualAssign)
   const sameTeamTakenQualPilots=teammatePilotsAssignedForSession(allQualAssign,player.id,player.team,allQualPlayerTeams,session?.id)
+  const allowRepeatedQualPilots=isFinalThreeQualifyingStage(stageOrder)
   const [open, setOpen]   = useState(editorOnly)
   const bodyRef           = useRef(null)
   const saveTimer         = useRef(null)
@@ -29,8 +31,8 @@ export default function PlayerCard({
   const [preds, setPreds]   = useState(initPreds)
   const [fl,    setFl]      = useState(forecast?.fl_pick || '')
   const [ov,    setOv]      = useState(forecast?.ov_pick || '')
-  const [qPilots, setQPilots] = useState([qualAssign?.pilot_1||'', qualAssign?.pilot_2||'', qualAssign?.pilot_3||''])
-  const [qPos,    setQPos]    = useState([qualAssign?.pred_pos_1||'', qualAssign?.pred_pos_2||'', qualAssign?.pred_pos_3||''])
+  const [qPilots, setQPilots] = useState(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>qualAssign?.[`pilot_${index+1}`]||''))
+  const [qPos,    setQPos]    = useState(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>qualAssign?.[`pred_pos_${index+1}`]||''))
   const [polePick, setPolePick] = useState(qualAssign?.pole_pick || '')
   const legacyPoleOnly = Number(stageOrder) < 7
 
@@ -41,8 +43,8 @@ export default function PlayerCard({
     setOv(forecast?.ov_pick || '')
   }, [forecast])
   useEffect(() => {
-    setQPilots([qualAssign?.pilot_1||'', qualAssign?.pilot_2||'', qualAssign?.pilot_3||''])
-    setQPos([qualAssign?.pred_pos_1||'', qualAssign?.pred_pos_2||'', qualAssign?.pred_pos_3||''])
+    setQPilots(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>qualAssign?.[`pilot_${index+1}`]||''))
+    setQPos(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>qualAssign?.[`pred_pos_${index+1}`]||''))
     setPolePick(qualAssign?.pole_pick || '')
   }, [qualAssign])
 
@@ -73,8 +75,16 @@ export default function PlayerCard({
   const canEditQualPilot = !session?.archive_preview && isAdmin
 
   function setP(i, v) {
-    const n = [...preds]; n[i] = v; setPreds(n)
+    const n = [...preds]; n[i] = v
+    const slots = sessionType === 'sprint' ? 5 : 10
+    if (hasDuplicatePredictions(n, slots)) return
+    setPreds(n)
     schedSave(n, fl, ov)
+  }
+
+  function forecastPilotOptions(index, slots) {
+    const alreadyUsed = new Set(preds.filter((pilot, position) => position !== index && position < slots && pilot))
+    return pilotOptions.filter(pilot => !pilot || pilot === preds[index] || !alreadyUsed.has(pilot))
   }
 
   // Scoring
@@ -87,19 +97,27 @@ export default function PlayerCard({
     )
     score = r.total; breakdown = r.breakdown
   } else if (sessionType === 'qual') {
-    const assignment = {
-      pilot_1:normalizeStageDriver(qPilots[0], pilotSubstitutions), pred_pos_1:parseInt(qPos[0]) || null,
-      pilot_2:normalizeStageDriver(qPilots[1], pilotSubstitutions), pred_pos_2:parseInt(qPos[1]) || null,
-      pilot_3:normalizeStageDriver(qPilots[2], pilotSubstitutions), pred_pos_3:parseInt(qPos[2]) || null,
-      pole_pick:normalizeStageDriver(polePick, pilotSubstitutions),
-    }
-    const result = calcQualAssignmentScore(assignment, results, stageOrder)
+    const assignment = Object.fromEntries(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>[
+      [`pilot_${index+1}`,normalizeStageDriver(qPilots[index],pilotSubstitutions)],
+      [`pred_pos_${index+1}`,parseInt(qPos[index])||null],
+    ]).flat())
+    assignment.pole_pick=normalizeStageDriver(polePick,pilotSubstitutions)
+    const result = calcQualAssignmentScore(assignment, results, stageOrder, stageKey)
     score = result.total; breakdown = result.breakdown
   } else if (sessionType === 'sprint') {
     const sprintSlots = 5
     const r = calcSprintScore(preds.slice(0,sprintSlots).map(pilot => normalizeStageDriver(pilot, pilotSubstitutions)), results, stageOrder, normalizeStageDriver(fl, pilotSubstitutions), normalizeStageDriver(flResult, pilotSubstitutions))
     score = r.total; breakdown = r.breakdown
   }
+
+  // A committed session's saved score is authoritative (manual adjustments can differ
+  // from a raw recalculation of the prediction, e.g. an approved duplicate-pilot penalty).
+  const savedScore = Number(forecast?.score)
+  const hasSavedCommittedScore = Boolean(session?.committed && forecast?.score !== null && forecast?.score !== undefined && Number.isFinite(savedScore))
+  const displayedScore = hasSavedCommittedScore ? savedScore : score
+  const displayedBreakdown = hasSavedCommittedScore && Array.isArray(forecast?.score_breakdown)
+    ? forecast.score_breakdown
+    : breakdown
 
   // Fill count
   // Fill indicator — shows only when PREDICTION is entered, not just pilot assigned
@@ -114,21 +132,22 @@ export default function PlayerCard({
 
   // Qual available pilots
   function getAvailable() {
-    const used = new Set(USED_PILOTS[player.name] || [])
-    // Add all previously assigned in other stages
+    const used = new Set(qualifyingSeedPilotsForStage(player.name,stageOrder).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
+    // Historic reserves and their replaced starters are one season-long slot.
     Object.values(allQualAssign || {}).forEach(a => {
       if (a.player_id === player.id) {
-        if (a.pilot_1) used.add(a.pilot_1)
-        if (a.pilot_2) used.add(a.pilot_2)
-        if (a.pilot_3) used.add(a.pilot_3)
+        for (let index=1; index<=QUALIFYING_PILOT_SLOT_COUNT; index++) {
+          const pilot=a[`pilot_${index}`]
+          if (pilot) used.add(qualifyingPilotSlotKey(pilot,pilotHistoryChanges))
+        }
       }
     })
-    qPilots.forEach(p => { if (p) used.add(p) })
-    return driverOptions.filter(p => !used.has(p))
+    qPilots.forEach(p => { if (p) used.add(qualifyingPilotSlotKey(p,pilotHistoryChanges)) })
+    return driverOptions.filter(p => !used.has(qualifyingPilotSlotKey(p,pilotHistoryChanges)))
   }
 
   async function rollPilot(idx) {
-    const available = getAvailable().filter(p => !sameTeamTakenQualPilots.has(p))
+    const available = getAvailable().filter(p => allowRepeatedQualPilots || !sameTeamTakenQualPilots.has(p))
     if (!available.length) { alert(`${player.name}: немає доступних пілотів для цієї команди на цей ГП!`); return }
     const pilot = available[Math.floor(Math.random() * available.length)]
     const nPilots = [...qPilots]; nPilots[idx] = pilot
@@ -203,7 +222,7 @@ export default function PlayerCard({
           )}
           <span className={`fill-pill${isFull?' full':''}`}>{fillCount}/{fillTotal}</span>
           <FormIndicator playerId={player.id} allFormData={formData} />
-          <span className="live-score">{score}<small>pts</small></span>
+          <span className="live-score">{displayedScore}<small>pts</small></span>
           <span className={`collapse-icon${open?' open':''}`}>▼</span>
         </div>
       </div>}
@@ -235,7 +254,7 @@ export default function PlayerCard({
                     disabled={!canEdit}
                     onChange={e => setP(i, e.target.value)}
                   >
-                    {pilotOptions.map(p => <option key={p} value={p}>{p||'—'}</option>)}
+                    {forecastPilotOptions(i, 10).map(p => <option key={p} value={p}>{p||'—'}</option>)}
                   </select>
                   <span className="pts-badge">{getPts(i, preds[i], results, 'race', stageOrder)}</span>
                 </div>
@@ -322,7 +341,7 @@ export default function PlayerCard({
                           }}
                         >
                           <option value="">вручну...</option>
-                          {driverOptions.filter(p=>!sameTeamTakenQualPilots.has(p)).map(p => <option key={p} value={p}>{p}</option>)}
+                          {getAvailable().filter(p=>allowRepeatedQualPilots||!sameTeamTakenQualPilots.has(p)).map(p => <option key={p} value={p}>{p}</option>)}
                         </select>
                       </>
                     ) : (
@@ -343,7 +362,7 @@ export default function PlayerCard({
                 <div className="input-row" key={i}>
                   <span className="pos-label">{i+1}</span>
                   <select className="pilot-select" value={preds[i]} disabled={!canEdit} onChange={e=>setP(i,e.target.value)}>
-                    {pilotOptions.map(p=><option key={p} value={p}>{p||'—'}</option>)}
+                    {forecastPilotOptions(i, sprintSlots).map(p=><option key={p} value={p}>{p||'—'}</option>)}
                   </select>
                   <span className="pts-badge">{getSprintPts(i, preds[i], results, stageOrder)}</span>
                 </div>
@@ -363,11 +382,13 @@ export default function PlayerCard({
           player={player}
           sessionType={sessionType}
           ttType={ttType}
-          breakdown={breakdown}
-          score={score}
+          breakdown={displayedBreakdown}
+          score={displayedScore}
           qPilots={qPilots}
           driverOptions={driverOptions}
+          pilotHistoryChanges={pilotHistoryChanges}
           stageKey={stageKey}
+          stageOrder={stageOrder}
           session={session}
         />,
         document.body
@@ -399,7 +420,7 @@ function getSprintPts(i, pilot, results) {
   return points > 0 ? points : ''
 }
 
-function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, score, qPilots, driverOptions = PILOTS, stageKey, session }) {
+function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, score, qPilots, driverOptions = PILOTS, pilotHistoryChanges = [], stageKey, stageOrder, session }) {
   const [history, setHistory] = useState(null)
 
   useEffect(() => {
@@ -407,7 +428,7 @@ function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, sco
     setHistory(null)
     async function loadHistory() {
       const [{ data }, { data: stage }] = await Promise.all([
-        supabase.from('qual_assignments').select('session_id,pilot_1,pred_pos_1,pilot_2,pred_pos_2,pilot_3,pred_pos_3,sessions(stages(sort_order))').eq('player_id', player.id),
+        supabase.from('qual_assignments').select(`session_id,${QUALIFYING_PILOT_COLUMNS},sessions(stages(sort_order))`).eq('player_id', player.id),
         supabase.from('stages').select('sort_order').eq('key',stageKey).maybeSingle(),
       ])
       setHistory(priorQualAssignments(data, session?.id, stage?.sort_order))
@@ -421,10 +442,11 @@ function QualTooltip({ visible, pos, player, sessionType, ttType, breakdown, sco
   const top  = Math.min(pos.y + 14, window.innerHeight - 400)
 
   if (ttType === 'qual') {
-    const usedBase = USED_PILOTS[player.name] || []
-    const fromDB = (history || []).flatMap(a => [a.pilot_1, a.pilot_2, a.pilot_3].filter(Boolean))
-    const allUsed = [...new Set([...usedBase, ...fromDB])]
-    const available = driverOptions.filter(p => !allUsed.includes(p))
+    const usedBase = qualifyingSeedPilotsForStage(player.name,stageOrder)
+    const fromDB = (history || []).flatMap(a => Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>a[`pilot_${index+1}`]).filter(Boolean))
+    const usedKeys = new Set([...usedBase, ...fromDB, ...qPilots].filter(Boolean).map(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges)))
+    const allUsed = [...usedKeys].map(key => driverOptions.find(pilot => qualifyingPilotSlotKey(pilot,pilotHistoryChanges) === key) || key)
+    const available = driverOptions.filter(p => !usedKeys.has(qualifyingPilotSlotKey(p,pilotHistoryChanges)))
     const loading = history === null
 
     return (
@@ -566,13 +588,13 @@ export async function loadFormData(players) {
 
   const { data: quals } = await supabase
     .from('qual_assignments')
-    .select('player_id, pilot_1, pred_pos_1, pilot_2, pred_pos_2, pilot_3, pred_pos_3, score')
+    .select(`player_id,${QUALIFYING_PILOT_COLUMNS},score`)
     .gt('score', -1)
 
   // Qual score of 6 per pilot = exact; approximate using average score per assigned pilot
   quals?.forEach(qa => {
     if (!stats[qa.player_id]) return
-    const pilots = [qa.pilot_1, qa.pilot_2, qa.pilot_3].filter(Boolean)
+    const pilots = Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>qa[`pilot_${index+1}`]).filter(Boolean)
     if (!pilots.length) return
     // We don't have per-pilot breakdown here, so treat qa.score/pilots.length >= 6 as exact-ish signal
     const avgPerPilot = (qa.score || 0) / pilots.length

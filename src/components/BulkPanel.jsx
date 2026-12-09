@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { parseBulkText, resolvePlayerName, resolvePilot } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { findDuplicatePredictions } from '../lib/predictionValidation'
 
 export default function BulkPanel({ open, onClose, standalone }) {
   const { user, player: actorPlayer } = useAuth()
@@ -77,11 +78,23 @@ export default function BulkPanel({ open, onClose, standalone }) {
     // ── SPRINT: "Гравець\n1-ANT 2-RUS 3-HAM 4-PIA 5-NOR" ──
     // ── RACE:   стандартний bulk формат ──
     const { results, warnings: w } = parseBulkText(text, players)
+    const slots = importType === 'sprint' ? 5 : 10
+    for (const row of results) {
+      for (const duplicate of findDuplicatePredictions(row.preds, slots)) {
+        w.push({ type:'duplicate_prediction', player:row.player.name, ok:false, message:`${row.player.name}: ${duplicate.pilot} вибраний повторно (P${duplicate.position}); імпорт заблоковано.` })
+      }
+    }
     setParsed(results); setWarnings(w); setStatus('preview')
   }
 
   async function applyFn() {
     if (!sessionId) { setStatus('error'); return }
+    const slots = importType === 'sprint' ? 5 : 10
+    if (importType !== 'qual' && parsed?.some(row => findDuplicatePredictions(row.preds, slots).length)) {
+      setWarnings(previous => [...previous, { type:'duplicate_prediction', ok:false, message:'Імпорт не застосовано: в одному або кількох прогнозах повторено пілота.' }])
+      setStatus('error')
+      return
+    }
     setBusy(true)
     const selectedSession = sessions.find(session => session.id === sessionId)
     if (Number(selectedSession?.stages?.sort_order)<10) { setStatus('error'); setBusy(false); return }
@@ -160,12 +173,32 @@ export default function BulkPanel({ open, onClose, standalone }) {
         ))}
       </div>
 
+      <div style={{marginBottom:10}}>
+        <label htmlFor="bulk-import-session" style={{display:'block',fontSize:10,color:'var(--muted)',letterSpacing:1,marginBottom:5}}>
+          ЕТАП ДЛЯ ІМПОРТУ
+        </label>
+        <select
+          id="bulk-import-session"
+          value={sessionId}
+          onChange={e=>{setSessionId(e.target.value);setStatus('');setParsed(null)}}
+          disabled={!filteredSessions.length}
+          style={{width:'100%',padding:'10px 11px',background:'#171c25',color:'var(--text)',border:'1px solid var(--border)',borderRadius:4,fontFamily:'inherit',fontSize:12}}
+        >
+          <option value="">{filteredSessions.length ? 'Обери етап…' : 'Для цього типу імпорту немає доступних сесій'}</option>
+          {filteredSessions.map(session=>(
+            <option key={session.id} value={session.id}>
+              {session.stages?.flag ? `${session.stages.flag} ` : ''}{session.stages?.name || 'Етап'}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <textarea
         className="bulk-textarea"
         style={{minHeight:160}}
         value={text}
         onChange={e=>{setText(e.target.value);setStatus('');setParsed(null)}}
-        placeholder=""
+        placeholder="Встав сюди дані для імпорту…"
       />
 
       {/* Warnings */}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calcRaceScore, calcSprintPickPoints, calcSprintScore, explainForecastScoreDifference, explainQualifyingScoreDifference, hasForecastSubmission, hasQualifyingPrediction, hasSavedForecastPickMismatch, isOvertakeWinner, parseOvertakeWinners, recalculateForecast, recalculateQualAssignment } from '../src/lib/scoring.js'
+import { calcQualScore, calcQualAssignmentScore, calcRaceScore, calcSprintPickPoints, calcSprintScore, explainForecastScoreDifference, explainQualifyingScoreDifference, hasForecastSubmission, hasQualifyingPrediction, hasSavedForecastPickMismatch, isOvertakeWinner, parseOvertakeWinners, recalculateForecast, recalculateQualAssignment } from '../src/lib/scoring.js'
 
 const brazilRace = {
   type: 'race',
@@ -171,6 +171,33 @@ test('saved breakdown conflicts preserve historical score instead of recalculati
   assert.match(explainQualifyingScoreDifference(7, 3), /збережено лише загальну суму/)
 })
 
+test('owner-directed Monaco forecast for Kitasu recalculates to 8 without fast-lap or set bonuses', () => {
+  const results = ['Antonelli','Hamilton','Hadjar','Piastri','Lawson','Lindblad','Gasly','Albon','Ocon','Alonso']
+  const result = calcRaceScore(
+    ['Verstappen','Antonelli','Leclerc','Hamilton','Russell','Norris','Piastri','Hadjar','Gasly','Albon'],
+    'Leclerc','',results,'Antonelli','Alonso',8,
+  )
+  assert.equal(result.total, 8)
+  assert.deepEqual(result.breakdown.map(({pts})=>pts), [2,1,1,2,2])
+})
+
+test('qualifying roulette scores exact, one-off, and two-off positions 6/3/1 and rejects invalid slots', () => {
+  const results = ['A','B','C','D','E','F','G']
+  assert.equal(calcQualScore('A', 1, results).total, 6)
+  assert.equal(calcQualScore('A', 2, results).total, 3)
+  assert.equal(calcQualScore('A', 3, results).total, 1)
+  assert.equal(calcQualScore('A', 0, results).total, 0)
+  assert.equal(calcQualScore('A', 23, results).total, 0)
+})
+
+test('all 22 qualifying slots score at 6/3/1 each and coverage sees the last slot', () => {
+  const results=Array.from({length:22},(_,index)=>`Driver ${index+1}`)
+  const assignment=Object.fromEntries(results.flatMap((pilot,index)=>[[`pilot_${index+1}`,pilot],[`pred_pos_${index+1}`,index+1]]))
+  assert.equal(calcQualAssignmentScore(assignment,results,10).total,132)
+  assert.equal(hasQualifyingPrediction({pilot_1:'Leclerc',pred_pos_1:null}),false)
+  assert.equal(hasQualifyingPrediction({pilot_22:'Leclerc',pred_pos_22:7}),true)
+})
+
 test('qualifying coverage ignores assignments with no submitted prediction', () => {
   assert.equal(hasForecastSubmission({predictions:{1:'Norris'}}), true)
   assert.equal(hasForecastSubmission({predictions:{1:''},fl_pick:'',ov_pick:''}), false)
@@ -226,6 +253,16 @@ test('qualifying uses roulette from Canada and one point for a correct pole pick
   )
   assert.equal(correctPole.score, 1)
   assert.equal(correctPole.breakdown[0].pts, 1)
+
+  const miamiPole = recalculateQualAssignment(
+    { ...session, stage_sort_order:6, stage_key:'miami', results:{1:'Antonelli',2:'Norris'} },
+    { ...assignment, pole_pick:'Antonelli', scored_input:{...assignment.scored_input,pole_pick:'Antonelli'} },
+    6,
+  )
+  assert.equal(miamiPole.recalculated, true)
+  assert.equal(miamiPole.score, 0)
+  assert.deepEqual(miamiPole.breakdown, [])
+
   assert.equal(hasQualifyingPrediction({pilot_1:'Russell',pred_pos_1:null}), false)
   assert.equal(hasQualifyingPrediction({pole_pick:'Russell'}), true)
 })

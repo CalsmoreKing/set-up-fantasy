@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { PILOTS_2026_ORDER, RESERVE_PILOTS_2026 } from './roster.js'
-export { USED_PILOTS, PILOTS_2026_ORDER, ACTIVE_PILOTS_2026, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, PILOT_TEAM_ROSTER, buildStagePilotPool, qualifyingSlotsForStage, qualifyingPlanForAvailable, NEWCOMER_FIRST_STAGE_ORDER, newcomerPlayersForStage } from './roster.js'
+export { USED_PILOTS, PILOTS_2026_ORDER, ACTIVE_PILOTS_2026, RESERVE_PILOTS_2026, TEAM_RESERVE_PILOTS_2026, PILOT_TEAM_ROSTER, QUALIFYING_PILOT_SLOT_COUNT, MAX_QUALIFYING_SLOTS_PER_STAGE, QUALIFYING_PILOT_COLUMNS, QUALIFYING_REUSE_START_ORDER, qualifyingSeedPilotsForStage, qualifyingPilotPairs, qualifyingDisplaySlotCount, buildStagePilotPool, buildQualifyingPilotAssignments, isFinalThreeQualifyingStage, qualifyingSlotsForStage, qualifyingPlanForAvailable, NEWCOMER_FIRST_STAGE_ORDER, newcomerPlayersForStage } from './roster.js'
 export { calcRaceScore, calcQualScore, calcQualAssignmentScore, calcSprintScore } from './scoring.js'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
@@ -22,8 +22,9 @@ export const IS_PREVIEW_DEPLOYMENT = import.meta.env.VITE_DEPLOYMENT_ENV === 'pr
 function previewReadOnlyFetch(input, init = {}) {
   const requestUrl = typeof input === 'string' ? input : input?.url || String(input)
   const method = String(init.method || input?.method || 'GET').toUpperCase()
+  const isReadOnlyVoteStateRpc = method === 'POST' && /\/rest\/v1\/rpc\/get_rule_vote_2027_state(?:\?|$)/.test(requestUrl)
   const writesSupabaseData = /\/(?:rest\/v1|storage\/v1|functions\/v1)\//.test(requestUrl)
-  if (IS_PREVIEW_DEPLOYMENT && writesSupabaseData && !['GET','HEAD','OPTIONS'].includes(method)) {
+  if (IS_PREVIEW_DEPLOYMENT && writesSupabaseData && !isReadOnlyVoteStateRpc && !['GET','HEAD','OPTIONS'].includes(method)) {
     return Promise.resolve(new Response(JSON.stringify({message:'PREVIEW_READ_ONLY: зміни бази даних вимкнено у прев’ю, щоб не змінювати робочі дані.'}), {
       status:403,
       headers:{'Content-Type':'application/json'},
@@ -98,10 +99,10 @@ export function resolvePilot(token) {
 export const TEAM_META = {
   'Макларен':             { color:'#FF8000', code:'MCL', glyph:'🟧' },
   'Мерседес':              { color:'#00D2BE', code:'MER', glyph:'⬛' },
-  'Феррарі':               { color:'#E8002D', code:'FER', glyph:'🟥' },
-  'Альпін':                { color:'#0090FF', code:'ALP', glyph:'🟦' },
+  'Феррарі':               { color:'#E8002D', code:'FER', glyph:'🟥', logo:'/team-logos/ferrari.svg' },
+  'Альпін':                { color:'#0090FF', code:'ALP', glyph:'🟦', logo:'/team-logos/alpine.svg' },
   'Ред Булл Рейсінг':      { color:'#3671C6', code:'RBR', glyph:'🟦' },  // Нептун, Хонда
-  'Ауді':                  { color:'#888888', code:'AUD', glyph:'⬜' },
+  'Ауді':                  { color:'#888888', code:'AUD', glyph:'⬜', logo:'/team-logos/audi.svg' },
   'Астон Мартін':          { color:'#358C75', code:'AMR', glyph:'🟩' },
   'Альфа Ромео':           { color:'#C92D4B', code:'ALF', glyph:'🟥' },
   'Ред Булл':              { color:'#1E3A8A', code:'RB',  glyph:'🔷' },  // Кітасу, Миколапка

@@ -1,14 +1,18 @@
 import { useState, useEffect, useRef } from 'react'
-import { supabase, IS_PREVIEW_DEPLOYMENT, TEAM_META, TEAM_RESERVE_PILOTS_2026, PILOT_TEAM_ROSTER, ACTIVE_PILOTS_2026, USED_PILOTS, qualifyingPlanForAvailable, qualifyingSlotsForStage, calcRaceScore, calcQualAssignmentScore, calcSprintScore } from '../lib/supabase'
+import { supabase, IS_PREVIEW_DEPLOYMENT, TEAM_META, TEAM_RESERVE_PILOTS_2026, PILOT_TEAM_ROSTER, ACTIVE_PILOTS_2026, QUALIFYING_PILOT_SLOT_COUNT, QUALIFYING_PILOT_COLUMNS, MAX_QUALIFYING_SLOTS_PER_STAGE, QUALIFYING_REUSE_START_ORDER, qualifyingPlanForAvailable, qualifyingSlotsForStage, qualifyingSeedPilotsForStage, calcRaceScore, calcQualAssignmentScore, calcSprintScore } from '../lib/supabase'
 import PlayerCard from '../components/PlayerCard'
-import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, newcomerPlayersForStage, priorQualAssignments } from '../lib/roster'
+import { buildStagePilotPool, normalizeStageDriver, normalizeStageResults, qualifyingPilotSlotKey, qualifyingPilotUsage, newcomerPlayersForStage, priorQualAssignments } from '../lib/roster'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { auditActionLabel, auditActorLabel, auditSummary } from '../lib/audit'
 import { resultsList } from '../lib/scoring'
 import { mergePreviewDraftRows, readPreviewDrafts } from '../lib/previewDrafts'
 import { calculateNewcomerBonuses } from '../lib/standings'
+import { buildStageExportSheets, downloadStageWorkbook } from '../lib/stageWorkbook'
 import { buildManualReviewQueue, inputForReviewItem, scoreManualReviewItem, loadManualReviewState, saveManualReviewState, manualReviewStepKey, summarizeManualReview } from '../lib/manualReview'
+import { hasDuplicatePredictions } from '../lib/predictionValidation'
+import { buildQualifyingAudit } from '../lib/qualifyingAudit'
+import Vote2027AdminPanel from './Vote2027AdminPanel.jsx'
 
 export default function AdminPage() {
   const { isAdmin, user, player: adminPlayer } = useAuth()
@@ -20,6 +24,9 @@ export default function AdminPage() {
   const [logs,      setLogs]      = useState([])
   const [pilotChanges, setPilotChanges] = useState([])
   const [qualAssignments, setQualAssignments] = useState([])
+  const [qualifyingSlotPlans, setQualifyingSlotPlans] = useState([])
+  const [qualifyingPlanDrafts, setQualifyingPlanDrafts] = useState({})
+  const [savingPlanPlayerIds, setSavingPlanPlayerIds] = useState(new Set())
   const [forecasts, setForecasts] = useState([])
   const [newcomerBonuses, setNewcomerBonuses] = useState([])
   const [manualReviewState, setManualReviewState] = useState(()=>loadManualReviewState())
@@ -58,7 +65,8 @@ export default function AdminPage() {
       supabase.from('qual_assignments').select('*,sessions(*,stages(name,flag,sort_order,key))'),
       supabase.from('forecasts').select('*,sessions(*,stages(name,flag,sort_order,key))'),
       supabase.from('stage_newcomer_bonuses').select('*'),
-    ]).then(([s,p,se,l,sub,qa,fc,nb]) => {
+      supabase.from('qualifying_slot_plans').select('*').order('stage_order'),
+    ]).then(([s,p,se,l,sub,qa,fc,nb,plans]) => {
       const loadErrors = [
         s.error && `етапи: ${s.error.message}`,
         p.error && `гравці: ${p.error.message}`,
@@ -68,9 +76,14 @@ export default function AdminPage() {
         qa.error && `кваліфікації: ${qa.error.message}`,
         fc.error && `прогнози: ${fc.error.message}`,
         nb.error && `бонуси новачків: ${nb.error.message}`,
+        plans.error && `план кваліфікацій: ${plans.error.message}`,
       ].filter(Boolean)
       if (loadErrors.length) setMsg(`⚠ Не вдалося завантажити частину даних адмінки — ${loadErrors.join('; ')}`)
       const savedReview=IS_PREVIEW_DEPLOYMENT?loadManualReviewState():{}
+      let previewPlans=[]
+      if(IS_PREVIEW_DEPLOYMENT) {
+        try { previewPlans=JSON.parse(globalThis.localStorage?.getItem('set-up-fantasy:qualifying-slot-plans')||'[]') } catch {}
+      }
       const localRows=savedReview.rows || {}
       setStages((s.data||[]))
       setPlayers((p.data||[]).map(player=>({...player,...(savedReview.totals?.[player.id]!=null?{base_pts:savedReview.totals[player.id]}:{})})))
@@ -78,6 +91,8 @@ export default function AdminPage() {
       setLogs(l.data||[])
       setPilotChanges(sub.data || [])
       setQualAssignments((qa.data || []).map(row=>({...row,...(localRows[`qual:${row.id}`]||{})})))
+      const mergedPlans=new Map([...(plans.data||[]),...previewPlans].map(row=>[`${row.player_id}:${row.stage_order}`,row]))
+      setQualifyingSlotPlans([...mergedPlans.values()])
       setForecasts((fc.data || []).map(row=>({...row,...(localRows[`forecast:${row.id}`]||{})})))
       const localBonuses=savedReview.bonuses || {}
       setNewcomerBonuses([...((nb.data||[]).filter(row=>!Object.hasOwn(localBonuses,row.stage_id))),...Object.entries(localBonuses).flatMap(([stageId,value])=>(value.bonuses||[]).map(bonus=>({...bonus,stage_id:stageId,source_minimum:value.minimum})) )])
@@ -118,6 +133,7 @@ export default function AdminPage() {
 
   function persistReviewedForecast(item,predictions,flPick,ovPick) {
     const slots=item.session.type==='sprint'?5:10
+    if(hasDuplicatePredictions(predictions,slots)) { setMsg('Один пілот не може займати кілька позицій прогнозу.'); return }
     const input={
       predictions:Object.fromEntries(Array.from({length:slots},(_,index)=>[index+1,predictions[index]||''])),
       fl_pick:flPick||'',
@@ -127,12 +143,11 @@ export default function AdminPage() {
   }
 
   function persistReviewedQual(item,pilots,positions) {
-    setReviewItemInput(item,{
-      ...reviewInputRef.current,
-      pilot_1:pilots[0]||'',pred_pos_1:positions[0]||null,
-      pilot_2:pilots[1]||'',pred_pos_2:positions[1]||null,
-      pilot_3:pilots[2]||'',pred_pos_3:positions[2]||null,
-    })
+    const slotFields=Object.fromEntries(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>[
+      [`pilot_${index+1}`,pilots[index]||''],
+      [`pred_pos_${index+1}`,positions[index]||null],
+    ]).flat())
+    setReviewItemInput(item,{...reviewInputRef.current,...slotFields})
   }
 
   function persistReviewedPole(item,pilot) {
@@ -214,6 +229,10 @@ export default function AdminPage() {
     const item=queue[reviewIndex]
     const currentInput=reviewInputRef.current || reviewInput
     if(!item || (!item.missed&&!currentInput)) return
+    if(!item.missed && (item.session.type==='race'||item.session.type==='sprint') && hasDuplicatePredictions(currentInput.predictions,item.session.type==='sprint'?5:10)) {
+      setMsg('Не можна підтвердити прогноз із повтором одного пілота в кількох позиціях.')
+      return
+    }
     const key=reviewStepKey(item)
     const stepState=manualAudit[key]||{}
     if(item.missed&&!stepState.absenceConfirmed) { setMsg('Підтверди відсутність, щоб зарахувати цей крок як 0 балів.');return }
@@ -327,7 +346,7 @@ export default function AdminPage() {
       const ids = stageSessions.map(session => session.id)
       const [forecastResult, qualResult, changesResult] = await Promise.all([
         supabase.from('forecasts').select('id,player_id,session_id,score,predictions,fl_pick,ov_pick').in('session_id', ids),
-        supabase.from('qual_assignments').select('id,player_id,session_id,score,pole_pick,pilot_1,pred_pos_1,pilot_2,pred_pos_2,pilot_3,pred_pos_3').in('session_id', ids),
+        supabase.from('qual_assignments').select(`id,player_id,session_id,score,pole_pick,${QUALIFYING_PILOT_COLUMNS}`).in('session_id', ids),
         supabase.from('stage_pilot_substitutions').select('*').eq('stage_id', stage.id).eq('is_active', true),
       ])
       if (forecastResult.error) throw forecastResult.error
@@ -349,14 +368,13 @@ export default function AdminPage() {
         const overtake = String(session.ov_pilot || '').split(/[,;|]/).map(pilot=>normalizeStageDriver(pilot.trim(),changes)).filter(Boolean).join(', ')
         if (session.type === 'qual') {
           const qualifyingScores = (qualResult.data || []).filter(row=>row.session_id===session.id).map(row=>{
-            const normalized = {...row,
-              pole_pick:normalizeStageDriver(row.pole_pick,changes),
-              pilot_1:normalizeStageDriver(row.pilot_1,changes),
-              pilot_2:normalizeStageDriver(row.pilot_2,changes),
-              pilot_3:normalizeStageDriver(row.pilot_3,changes),
-            }
-            const {total} = calcQualAssignmentScore(normalized,results,order)
-            return {id:row.id,score:total,scored_input:{pole_pick:normalized.pole_pick || '',pilot_1:normalized.pilot_1,pred_pos_1:row.pred_pos_1,pilot_2:normalized.pilot_2,pred_pos_2:row.pred_pos_2,pilot_3:normalized.pilot_3,pred_pos_3:row.pred_pos_3}}
+            const slotFields=Object.fromEntries(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>[
+              [`pilot_${index+1}`,normalizeStageDriver(row[`pilot_${index+1}`],changes)],
+              [`pred_pos_${index+1}`,row[`pred_pos_${index+1}`]],
+            ]).flat())
+            const normalized = {...row,pole_pick:normalizeStageDriver(row.pole_pick,changes),...slotFields}
+            const {total} = calcQualAssignmentScore(normalized,results,order,stage.key)
+            return {id:row.id,score:total,scored_input:{pole_pick:normalized.pole_pick || '',...slotFields}}
           })
           scoreRows.push({session_id:session.id,forecast_scores:[],qual_scores:qualifyingScores})
         } else {
@@ -430,7 +448,7 @@ export default function AdminPage() {
       const sessionIds = eventSessions.map(session => session.id)
       const [forecastResult, qualResult, changesResult] = await Promise.all([
         supabase.from('forecasts').select('id,player_id,session_id,score,score_breakdown,scored_input,predictions,fl_pick,ov_pick').in('session_id',sessionIds),
-        supabase.from('qual_assignments').select('id,player_id,session_id,score,scored_input,pole_pick,pilot_1,pred_pos_1,pilot_2,pred_pos_2,pilot_3,pred_pos_3').in('session_id',sessionIds),
+        supabase.from('qual_assignments').select(`id,player_id,session_id,score,scored_input,pole_pick,${QUALIFYING_PILOT_COLUMNS}`).in('session_id',sessionIds),
         supabase.from('stage_pilot_substitutions').select('*').in('stage_id',stageIds).eq('is_active',true),
       ])
       if (forecastResult.error) throw forecastResult.error
@@ -466,14 +484,13 @@ export default function AdminPage() {
           const overtake = String(session.ov_pilot || '').split(/[,;|]/).map(pilot=>normalizeStageDriver(pilot.trim(),stageChanges)).filter(Boolean).join(', ')
           if (session.type === 'qual') {
             const rows = allQualifying.filter(row => row.session_id === session.id).map(row => {
-              const normalized = {...row,
-                pole_pick:normalizeStageDriver(row.pole_pick,stageChanges),
-                pilot_1:normalizeStageDriver(row.pilot_1,stageChanges),
-                pilot_2:normalizeStageDriver(row.pilot_2,stageChanges),
-                pilot_3:normalizeStageDriver(row.pilot_3,stageChanges),
-              }
-              const {total} = calcQualAssignmentScore(normalized,results,order)
-              return {id:row.id,player_id:row.player_id,previous_score:Number(row.score)||0,has_saved_input:Boolean(row.scored_input),score:total,scored_input:{pole_pick:normalized.pole_pick || '',pilot_1:normalized.pilot_1,pred_pos_1:row.pred_pos_1,pilot_2:normalized.pilot_2,pred_pos_2:row.pred_pos_2,pilot_3:normalized.pilot_3,pred_pos_3:row.pred_pos_3}}
+              const slotFields=Object.fromEntries(Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>[
+                [`pilot_${index+1}`,normalizeStageDriver(row[`pilot_${index+1}`],stageChanges)],
+                [`pred_pos_${index+1}`,row[`pred_pos_${index+1}`]],
+              ]).flat())
+              const normalized = {...row,pole_pick:normalizeStageDriver(row.pole_pick,stageChanges),...slotFields}
+              const {total} = calcQualAssignmentScore(normalized,results,order,stage.key)
+              return {id:row.id,player_id:row.player_id,previous_score:Number(row.score)||0,has_saved_input:Boolean(row.scored_input),score:total,scored_input:{pole_pick:normalized.pole_pick || '',...slotFields}}
             })
             scoreRows.push({session_id:session.id,forecast_scores:[],qual_scores:rows})
             continue
@@ -638,23 +655,79 @@ export default function AdminPage() {
 
   const allTeamOptions = [...Object.keys(TEAM_META), ...customTeams]
   const nextQualOrders = [23,24,25]
+  const activeHistoryChanges=pilotChanges.filter(change=>change.is_active)
+  const qualifyingPlanStages = nextQualOrders.map((order,index) => {
+    const stage=stages.find(item=>Number(item.sort_order)===order)
+    const session=sessions.find(item=>item.type==='qual'&&Number(item.stages?.sort_order)===order)
+    return {order,stageId:stage?.id,committed:Boolean(session?.committed),label:stage?.name||['Лас-Вегас','Катар','ОАЕ'][index]}
+  })
+  const firstOpenQualOrder=qualifyingPlanStages.find(stage=>!stage.committed)?.order ?? 26
+  const openQualOrders=qualifyingPlanStages.filter(stage=>!stage.committed).map(stage=>stage.order)
   const qualifyingPlanRows = players.map(player => {
-    const used = new Set([...(USED_PILOTS[player.name] || [])].map(name => normalizeStageDriver(name)))
+    const usage=qualifyingPilotUsage(qualAssignments,player.id,player.name,firstOpenQualOrder,activeHistoryChanges)
+    const stageUsedCounts={}
     qualAssignments.forEach(row => {
-      if (row.player_id !== player.id || !Number.isFinite(Number(row.sessions?.stages?.sort_order)) || Number(row.sessions.stages.sort_order) >= 23) return
-      for (const [pilotKey,posKey] of [['pilot_1','pred_pos_1'],['pilot_2','pred_pos_2'],['pilot_3','pred_pos_3']]) {
-        if (row[pilotKey] && Number(row[posKey]) > 0) used.add(normalizeStageDriver(row[pilotKey]))
+      if (row.player_id !== player.id || !Number.isFinite(Number(row.sessions?.stages?.sort_order))) return
+      const order=Number(row.sessions.stages.sort_order)
+      if(order<QUALIFYING_REUSE_START_ORDER || order>=firstOpenQualOrder) return
+      for (let index=1;index<=QUALIFYING_PILOT_SLOT_COUNT;index++) {
+        if (row[`pilot_${index}`] && Number(row[`pred_pos_${index}`]) > 0) stageUsedCounts[order]=(stageUsedCounts[order]||0)+1
       }
     })
-    const available = Math.max(0, ACTIVE_PILOTS_2026.length - used.size)
-    const plan = qualifyingPlanForAvailable(available, 23)
-    const planned = nextQualOrders.reduce((sum,order)=>sum+(plan[order]||0),0)
-    return { player, available, plan, remaining:Math.max(0,available-planned) }
+    const available = Math.max(0, ACTIVE_PILOTS_2026.length - usage.usedCount)
+    const suggested=qualifyingPlanForAvailable(available,firstOpenQualOrder,MAX_QUALIFYING_SLOTS_PER_STAGE)
+    const savedPlayerPlans=qualifyingSlotPlans.filter(row=>row.player_id===player.id)
+    const saved=Object.fromEntries(savedPlayerPlans.map(row=>[Number(row.stage_order),Number(row.slot_count)||0]))
+    const savedStageOrders=savedPlayerPlans.map(row=>Number(row.stage_order))
+    const draft=qualifyingPlanDrafts[player.id]||{}
+    const plan=Object.fromEntries(qualifyingPlanStages.map(stage=>[
+      stage.order,
+      stage.committed?(stageUsedCounts[stage.order]||saved[stage.order]||0):Number(draft[stage.order]??saved[stage.order]??suggested[stage.order]??0),
+    ]))
+    const planned=openQualOrders.reduce((sum,order)=>sum+(plan[order]||0),0)
+    return {player,usedCount:usage.usedCount,usedPilots:usage.usedPilots,submittedCount:usage.submittedCount,repeatCount:usage.repeatCount,available,plan,suggested,savedStageOrders,remaining:available-planned,hasDraft:Boolean(qualifyingPlanDrafts[player.id])}
   })
-  const qualifyingPlanStages = nextQualOrders.map((order,index) => ({
-    order,
-    label:stages.find(stage=>Number(stage.sort_order)===order)?.name || ['Лас-Вегас','Катар','ОАЕ'][index],
-  }))
+
+  // Audit rows are scoped to each player's first evidenced participation;
+  // only committed qualifying records contribute to the historical journal.
+  const qualifyingAudit = buildQualifyingAudit({players,sessions,qualAssignments,forecasts,changes:activeHistoryChanges})
+  const {playerRows:qualifyingAuditPlayers,teams:qualifyingAuditTeams,completedSessions:qualifyingAuditSessions} = qualifyingAudit
+
+  function setQualifyingPlanValue(playerId,stageOrder,value) {
+    const count=Math.max(0,Math.min(MAX_QUALIFYING_SLOTS_PER_STAGE,Number.parseInt(value,10)||0))
+    setQualifyingPlanDrafts(prev=>({...prev,[playerId]:{...(prev[playerId]||{}),[stageOrder]:count}}))
+  }
+
+  function resetQualifyingPlan(playerId) {
+    const row=qualifyingPlanRows.find(item=>item.player.id===playerId)
+    if(!row) return
+    setQualifyingPlanDrafts(prev=>({...prev,[playerId]:{...(prev[playerId]||{}),...Object.fromEntries(openQualOrders.map(order=>[order,row.suggested[order]||0]))}}))
+  }
+
+  async function saveQualifyingPlan(playerId) {
+    const row=qualifyingPlanRows.find(item=>item.player.id===playerId)
+    if(!row||row.remaining!==0||!openQualOrders.length) return
+    const payload=openQualOrders.map(stage_order=>({player_id:playerId,stage_order,slot_count:row.plan[stage_order]||0}))
+    setSavingPlanPlayerIds(prev=>new Set([...prev,playerId]))
+    try {
+      if(IS_PREVIEW_DEPLOYMENT) {
+        const next=[...qualifyingSlotPlans.filter(item=>item.player_id!==playerId||!openQualOrders.includes(Number(item.stage_order))),...payload]
+        globalThis.localStorage?.setItem('set-up-fantasy:qualifying-slot-plans',JSON.stringify(next))
+        setQualifyingSlotPlans(next)
+        setMsg('🧪 План кваліфікацій збережено локально в цьому прев’ю.')
+      } else {
+        const {data,error}=await supabase.from('qualifying_slot_plans').upsert(payload,{onConflict:'player_id,stage_order'}).select()
+        if(error) throw error
+        setQualifyingSlotPlans(prev=>[...prev.filter(item=>item.player_id!==playerId||!openQualOrders.includes(Number(item.stage_order))),...(data||payload)])
+        setMsg(`✓ План кваліфікацій для ${row.player.name} збережено.`)
+      }
+      setQualifyingPlanDrafts(prev=>{const next={...prev};delete next[playerId];return next})
+    } catch(error) {
+      setMsg(`⚠ Не вдалося зберегти план для ${row.player.name}: ${error.message}`)
+    } finally {
+      setSavingPlanPlayerIds(prev=>{const next=new Set(prev);next.delete(playerId);return next})
+    }
+  }
 
   if (loading) return <main><div style={{color:'var(--muted)',fontFamily:'Orbitron,sans-serif',fontSize:11,letterSpacing:2,padding:20}}>ЗАВАНТАЖЕННЯ...</div></main>
 
@@ -674,9 +747,10 @@ export default function AdminPage() {
   const activeReviewQualHistory=activeReviewItem?priorQualAssignments(qualAssignments,activeReviewItem.session.id,activeReviewStageOrder):[]
   const activeReviewQualPlayerTeams=Object.fromEntries(players.map(player=>[player.id,player.team]))
   const activeReviewAllQualAssignments=Object.fromEntries([...activeReviewQualHistory.map((row,index)=>[`history_${index}`,row]),...qualAssignments.filter(row=>row.session_id===activeReviewItem?.session.id).map(row=>[row.id,row])])
-  const activeReviewQualUsed=new Set(USED_PILOTS[activeReviewPlayer?.name]||[])
-  activeReviewQualHistory.filter(row=>row.player_id===activeReviewPlayer?.id).forEach(row=>[row.pilot_1,row.pilot_2,row.pilot_3].filter(Boolean).forEach(pilot=>activeReviewQualUsed.add(pilot)))
-  const activeReviewQualSlots=activeReviewItem&&activeReviewPlayer?qualifyingSlotsForStage(activeReviewPilots.filter(pilot=>!activeReviewQualUsed.has(pilot)).length,activeReviewStageOrder):1
+  const activeReviewQualUsed=new Set(qualifyingSeedPilotsForStage(activeReviewPlayer?.name,activeReviewStageOrder))
+  activeReviewQualHistory.filter(row=>row.player_id===activeReviewPlayer?.id).forEach(row=>Array.from({length:QUALIFYING_PILOT_SLOT_COUNT},(_,index)=>row[`pilot_${index+1}`]).filter(Boolean).forEach(pilot=>activeReviewQualUsed.add(pilot)))
+  const activeReviewSavedPlan=qualifyingSlotPlans.find(row=>row.player_id===activeReviewPlayer?.id&&Number(row.stage_order)===activeReviewStageOrder)
+  const activeReviewQualSlots=activeReviewItem&&activeReviewPlayer?(activeReviewSavedPlan?Number(activeReviewSavedPlan.slot_count)||0:qualifyingSlotsForStage(activeReviewPilots.filter(pilot=>!activeReviewQualUsed.has(pilot)).length,activeReviewStageOrder)):1
 
   const tabs = [
     { key:'stages',    label:'ЕТАПИ' },
@@ -684,8 +758,10 @@ export default function AdminPage() {
     { key:'users',     label:'ГРАВЦІ' },
     { key:'review',    label:'ПЕРЕВІРКА ПРОГНОЗІВ' },
     { key:'teams',     label:'КОМАНДИ' },
+    { key:'vote2027', label:'ГОЛОСУВАННЯ 2027' },
     { key:'qualifying', label:'КВАЛІФІКАЦІЇ' },
     { key:'reserves', label:'РЕЗЕРВІСТИ' },
+    { key:'export', label:'ЕКСПОРТ ТАБЛИЦЬ' },
     { key:'log',       label:'ЖУРНАЛ' },
   ]
 
@@ -755,6 +831,30 @@ export default function AdminPage() {
             })}
           </div>
         </>
+      )}
+
+      {tab === 'export' && (
+        <section>
+          <div className="section-label">Вивантаження таблиць етапів</div>
+          <p className="team-created-note">Завантажить один Excel-сумісний файл із окремим аркушем на кожен етап. У таблицях: ім’я, спринт, кваліфікація, гонка, бонус новачка та сума. Незараховані сесії залишаться порожніми; етапи без спринту матимуть прочерк у цьому стовпці.</p>
+          <button
+            type="button"
+            className="btn btn-red"
+            disabled={!stages.length || !players.length}
+            onClick={() => {
+              try {
+                const sheets = buildStageExportSheets(stages, players, sessions, forecasts, qualAssignments, newcomerBonuses)
+                const date = new Date().toISOString().slice(0, 10)
+                downloadStageWorkbook(sheets, `fantasy-etapy-2026-${date}.xlsx`)
+                setMsg(`✓ Файл із ${sheets.length} аркушами етапів завантажено.`)
+              } catch (error) {
+                setMsg(`⚠ Не вдалося створити файл: ${error.message || error}`)
+              }
+            }}
+          >
+            ⬇ ЗАВАНТАЖИТИ ВСІ ЕТАПИ В ОДНОМУ ФАЙЛІ
+          </button>
+        </section>
       )}
 
       {/* DEADLINES TAB */}
@@ -869,16 +969,124 @@ export default function AdminPage() {
       {tab === 'qualifying' && (
         <section className="admin-plan-card">
           <header className="admin-plan-heading">
-            <div><div className="admin-plan-kicker">КВАЛІФІКАЦІЙНІ СЛОТИ</div><h2>План на етап</h2></div>
+            <div><div className="admin-plan-kicker">ПЕРЕВІРКА ЗАЛИШКУ · КВАЛІФІКАЦІЯ</div><h2>Пілоти на останню кваліфікацію сезону</h2></div>
+            <button type="button" className="btn btn-ghost qual-plan-open-forecast" onClick={()=>nav('/archive?stage=uae&session=qual')}>ВІДКРИТИ ПРОГНОЗ ОАЕ ↗</button>
           </header>
+          <div className="qual-plan-rules">
+            <div><b>ЩО ВРАХОВУЄТЬСЯ</b><span>Лише з Канади й далі; зарахований прогноз із вказаною позицією.</span></div>
+            <div><b>ЩО НЕ ВРАХОВУЄТЬСЯ</b><span>Кваліфікації до Канади та призначені пілоти без позиції.</span></div>
+            <div><b>ПІЛОТНИЙ ПУЛ</b><span>{ACTIVE_PILOTS_2026.length} сезонні слоти; Camara рахується як слот Ocon.</span></div>
+          </div>
+          <div className="qual-plan-stage-track" aria-label="Статус останніх етапів кваліфікації">
+            {qualifyingPlanStages.map(stage=><div key={stage.order} className={`qual-plan-stage-step${stage.committed?' is-complete':' is-open'}`}>
+              <i aria-hidden="true">{stage.committed?'✓':'•'}</i><span>{stage.label}</span><small>{stage.committed?'ЗАРАХОВАНО':'ВІДКРИТО'}</small>
+            </div>)}
+          </div>
+          <div className="qual-plan-audit-status" role="status">
+            <b>{qualifyingPlanRows.filter(row=>row.repeatCount===0).length}/{qualifyingPlanRows.length} БЕЗ ПОВТОРІВ · {qualifyingPlanRows.filter(row=>row.remaining===0).length}/{qualifyingPlanRows.length} ПЛАНІВ ЗБАЛАНСОВАНО</b>
+            <span>Вільний залишок рахується окремо для кожного гравця, не як спільний пул.</span>
+          </div>
+          <p className="qual-plan-explainer">«Вільно зараз» — кількість пілотів, які ще не використані в рулетці кваліфікації від Канади. Розкрий ім’я гравця, щоб побачити, які саме прогнози були зараховані. План на останній відкритий етап має дорівнювати всьому його залишку.</p>
           <div className="admin-plan-table-wrap">
-            <table className="admin-plan-table">
-              <thead><tr><th>Гравець</th><th>Вільні пілоти</th>{qualifyingPlanStages.map(stage=><th key={stage.order}>{stage.label}</th>)}<th>Не використано</th></tr></thead>
-              <tbody>{qualifyingPlanRows.sort((a,b)=>a.player.name.localeCompare(b.player.name,'uk')).map(({player,available,plan,remaining})=>(
-                <tr key={player.id}><td><strong>{player.name}</strong></td><td>{available}</td>{qualifyingPlanStages.map(stage=><td key={stage.order}><b>{plan[stage.order]||0}</b></td>)}<td className={remaining?'plan-remaining':'plan-complete'}>{remaining}</td></tr>
-              ))}</tbody>
+            <table className="admin-plan-table qualifying-edit-table">
+              <thead><tr><th>Гравець</th><th>Використано</th><th>Вільно зараз</th>{qualifyingPlanStages.map(stage=><th key={stage.order}>{stage.label}{stage.committed&&<small>зараховано</small>}</th>)}<th>Плануємо</th><th>Залишок</th><th>Дія</th></tr></thead>
+              <tbody>{qualifyingPlanRows.sort((a,b)=>a.player.name.localeCompare(b.player.name,'uk')).map(({player,usedCount,usedPilots,submittedCount,repeatCount,available,plan,suggested,remaining,hasDraft,savedStageOrders})=>{
+                const saving=savingPlanPlayerIds.has(player.id)
+                return <tr key={player.id}>
+                  <td>
+                    <strong>{player.name}</strong>
+                    <details className="qual-used-details">
+                      <summary>Перелік використаних · {usedPilots.length}</summary>
+                      <div className="qual-used-pilot-list">
+                        {usedPilots.map(({pilot,stage,stageOrder})=>{
+                          const slot=qualifyingPilotSlotKey(pilot,activeHistoryChanges)
+                          return <span key={`${slot}-${stageOrder}`}><b>{slot==='Ocon'&&pilot==='Camara'?'Ocon / Camara':slot}</b><small>{stage}</small></span>
+                        })}
+                      </div>
+                      {repeatCount>0&&<small className="qual-used-repeat-note">Знайдено {repeatCount} повторне використання; повтор не віднімає двічі той самий слот.</small>}
+                    </details>
+                  </td>
+                  <td>{usedCount} <small>з {ACTIVE_PILOTS_2026.length}</small></td>
+                  <td><b className="qual-plan-available">{available}</b></td>
+                  {qualifyingPlanStages.map(stage=><td key={stage.order}>
+                    {stage.committed
+                      ? <span className="qual-plan-locked" title="Кваліфікацію вже зараховано">{plan[stage.order]||0}</span>
+                      : <>
+                        <input className="qual-plan-input" aria-label={`${player.name}, ${stage.label}: кількість пілотів`} type="number" min="0" max={MAX_QUALIFYING_SLOTS_PER_STAGE} step="1" value={plan[stage.order]||0} disabled={saving} onChange={event=>setQualifyingPlanValue(player.id,stage.order,event.target.value)} />
+                        <small className="qual-plan-source">{hasDraft&&openQualOrders.includes(stage.order)?'ЧЕРНЕТКА':savedStageOrders.includes(stage.order)?'ЗБЕРЕЖЕНО':'АВТОПЛАН'}</small>
+                      </>}
+                  </td>)}
+                  <td className="qual-plan-total">{Math.max(0,available-remaining)} / {available}</td>
+                  <td className={remaining===0?'plan-complete':remaining>0?'plan-remaining':'plan-overallocated'}>{remaining===0?'0':remaining>0?`+${remaining}`:`−${Math.abs(remaining)}`}</td>
+                  <td className="qual-plan-actions">
+                    <button type="button" className="qual-plan-reset" onClick={()=>resetQualifyingPlan(player.id)} disabled={saving||!openQualOrders.length} title="Повернути автоматично збалансований план">Автоплан</button>
+                    <button type="button" className="qual-plan-save" onClick={()=>saveQualifyingPlan(player.id)} disabled={saving||!hasDraft||remaining!==0||!openQualOrders.length}>{saving?'Зберігаю…':'Зберегти'}</button>
+                  </td>
+                </tr>
+              })}</tbody>
             </table>
           </div>
+
+          <section className="qual-audit-section" aria-labelledby="qual-audit-title">
+            <header className="qual-audit-heading">
+              <div><div className="admin-plan-kicker">ЗБЕРЕЖЕНІ ПРОГНОЗИ</div><h3 id="qual-audit-title">Журнал кваліфікацій за етапами</h3></div>
+              <p>Початок журналу визначається за першим наявним прогнозом гонки; якщо його немає — за першим записом кваліфікації. Відсутність рядка в БД сама по собі не доводить, що прогноз не подавався.</p>
+            </header>
+            {!qualifyingAuditSessions.length
+              ? <p className="qual-audit-empty">Немає зарахованих кваліфікаційних сесій від Канади (етап 7).</p>
+              : qualifyingAuditTeams.map(team=>{
+                const teamRows=qualifyingAuditPlayers.filter(row=>(row.player.team||'Без команди')===team).sort((a,b)=>a.player.name.localeCompare(b.player.name,'uk'))
+                const recorded=teamRows.reduce((sum,row)=>sum+row.recordedCount,0)
+                const reviews=teamRows.reduce((sum,row)=>sum+row.reviewCount,0)
+                return <section className="qual-audit-team" key={team}>
+                  <header><h4>{team}</h4><span>{teamRows.length} гравців</span><span>{recorded} збережених записів</span>{reviews>0&&<span className="qual-audit-warning">{reviews} пунктів для перевірки</span>}</header>
+                  <div className="qual-audit-player-list">
+                    {teamRows.map(row=>{
+                      const {player,stageRows,pilotMap,pilotTeams,draftRows,firstPlayedStage,recordedCount,missingCount,reviewCount}=row
+                      return <details className="qual-audit-player" key={player.id}>
+                        <summary>
+                          <strong>{player.name}</strong>
+                          <span>Початок: {firstPlayedStage?.name||'не встановлено'}</span>
+                          <span>{recordedCount}/{stageRows.length} етапів із збереженим рядком</span>
+                          {reviewCount>0&&<span className="qual-audit-warning">{reviewCount} перевірок</span>}
+                        </summary>
+                        <div className="qual-audit-ledger">
+                          <section className="qual-audit-pilot-history" aria-label={`Пілоти із записами для ${player.name}`}>
+                            <header><b>ПІЛОТИ, ЯКІ Є В ЗАПИСАХ</b><span>Резервні й невикористані пілоти не відображаються.</span></header>
+                            {pilotMap.size===0
+                              ? <p className="qual-audit-empty">Для цього гравця немає збережених пілотних записів у кваліфікаціях від Канади.</p>
+                              : <div className="qual-audit-pilot-teams">{pilotTeams.map(pilotTeam=>{
+                                const pilots=[...pilotMap.values()].filter(item=>item.team===pilotTeam)
+                                return <section className="qual-audit-pilot-team" key={pilotTeam}><h5>{pilotTeam}</h5><ul>
+                                  {pilots.map(({pilot,events})=><li className="is-used" key={pilot}><b>{pilot}</b><div>{events.map(event=><span className={event.kind==='draft'?'is-draft':''} key={event.key}>{event.stage}{event.position?` · P${event.position}`:''}{event.kind==='draft'?' · чернетка':''}</span>)}</div></li>)}
+                                </ul></section>
+                              })}</div>}
+                          </section>
+                          <div className="qual-audit-stage-grid">
+                            {stageRows.map(({session,assignment,picks,issues,score,hasScoredSnapshot})=>{
+                              const hasRow=picks.some(pick=>pick.pilot||pick.position)
+                              return <article className={`qual-audit-stage${issues.length?' has-issues':''}`} key={session.id}>
+                                <header><b>{session.stages?.flag||''} {session.stages?.name||'Етап'}</b><small>№{session.stages?.sort_order}</small></header>
+                                {hasRow
+                                  ? <ul>{picks.map((pick,index)=><li className={`${pick.unpositioned||pick.orphanPosition||pick.repeatedEarlier||pick.repeatedThisStage?'is-anomaly':''}`} key={`${pick.slot}-${index}`}>
+                                      <span>{pick.position?`P${pick.position}`:pick.orphanPosition?`P${pick.position}`:'—'}</span><b>{pick.pilot||'пілот не вказаний'}</b>
+                                      {(pick.repeatedEarlier||pick.repeatedThisStage)&&<em>повтор</em>}
+                                    </li>)}</ul>
+                                  : <p className="qual-audit-blank">У поточній БД немає кваліфікаційного рядка для цього етапу.</p>}
+                                {assignment&&<div className="qual-audit-score">{score===null?'Бал ще не зафіксований':hasScoredSnapshot?`Збережено: ${score} балів · знімок оцінювання є`:`У полі бала: ${score} · знімка оцінювання немає, значення не підтверджене`}</div>}
+                                {issues.length>0&&<details className="qual-audit-issues"><summary>Пункти для перевірки · {issues.length}</summary><ul>{issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul></details>}
+                              </article>
+                            })}
+                          </div>
+                          {missingCount>0&&<p className="qual-audit-caveat">{missingCount} етапів без відповідного рядка в наявній БД. Це спостереження про дані, а не висновок про неподання прогнозу.</p>}
+                          {draftRows.length>0&&<section className="qual-audit-drafts"><h5>Чернетки · не входять до зарахованої історії</h5><div>{draftRows.map(({session,picks})=><article key={session.id}><b>{session.stages?.flag||''} {session.stages?.name||'Етап'}</b><span>{picks.filter(pick=>pick.pilot).map(pick=>`${pick.pilot}${pick.position?` · P${pick.position}`:''}`).join(' · ')}</span></article>)}</div></section>}
+                        </div>
+                      </details>
+                    })}
+                  </div>
+                </section>
+              })}
+          </section>
         </section>
       )}
 
@@ -956,6 +1164,8 @@ export default function AdminPage() {
         </>
       )}
 
+      {tab === 'vote2027' && <Vote2027AdminPanel />}
+
       {/* LOG */}
       {tab === 'log' && (
         <>
@@ -1021,7 +1231,7 @@ export default function AdminPage() {
                     flResult={normalizeStageDriver(activeReviewItem.session.fl_pilot||'',activeReviewChanges)}
                     ovResult={String(activeReviewItem.session.ov_pilot||'').split(/[,;|]/).map(value=>normalizeStageDriver(value.trim(),activeReviewChanges)).filter(Boolean).join(', ')}
                     isAdmin isLocked={false} stageKey={activeReviewItem.session.stages?.key} stageOrder={activeReviewStageOrder}
-                    allQualAssign={activeReviewAllQualAssignments} allQualPlayerTeams={activeReviewQualPlayerTeams} driverOptions={activeReviewPilots} pilotSubstitutions={activeReviewChanges}
+                    allQualAssign={activeReviewAllQualAssignments} allQualPlayerTeams={activeReviewQualPlayerTeams} driverOptions={activeReviewPilots} pilotSubstitutions={activeReviewChanges} pilotHistoryChanges={pilotChanges.filter(change=>change.is_active)}
                     forecastHidden={false} qualSlotCount={activeReviewQualSlots} editorOnly saveDelay={0}
                     onSaveForecast={(predictions,fl,ov)=>persistReviewedForecast(activeReviewItem,predictions,fl,ov)}
                     onSaveQual={(pilots,positions)=>persistReviewedQual(activeReviewItem,pilots,positions)}

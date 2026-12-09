@@ -1,0 +1,11 @@
+{
+  "id": "A",
+  "label": "Кандидат 2027 · без особистої ставки",
+  "status": "candidate-simulation-on-current-snapshot",
+  "race": {"positions": 10, "positionErrorPoints": [6, 3, 2, 1, 0], "fastestLap": 2, "breakthrough": 2, "maximumScore": 64, "maximumScoreWithPersonalStake": 66},
+  "racePoints": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+  "tieBreak": ["rating-desc", "exact", "plus1", "plus2", "plus3", "correctTopNInclusion", "shared-place-after-all-available-accuracy-criteria"],
+  "seasonCountback": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20"],
+  "sharedPlacePoints": "mean of occupied race-points places; next places skipped",
+  "unavailableFields": "Full race ranking requires all submitted and actual fields; incomplete races receive no classification."
+}

@@ -3,7 +3,7 @@ import { PILOTS } from '../lib/supabase'
 import { parseOvertakeWinners } from '../lib/scoring'
 
 export default function DragResults({
-  session, isAdmin, onUpdate,
+  session, isAdmin, onUpdate, editable,
   slotsCount = 22, showSpecials = false,
   title, podiumCount = 3, isSprint = false, driverOptions = PILOTS
 }) {
@@ -15,30 +15,19 @@ export default function DragResults({
   const [dragFrom,  setDragFrom]    = useState(null)
   const [dragOver,  setDragOver]    = useState(null)
   const [selPilot,  setSelPilot]    = useState(null)
-  const [ovOpen, setOvOpen] = useState(false)
 
+  const sessionResultsKey = JSON.stringify(session?.results || {})
   useEffect(() => {
     setLocalSlots(Array.from({length:slotsCount}, (_,i) => (session?.results||{})[i+1] || ''))
     setLocalFl(session?.fl_pilot || '')
     setLocalOv(session?.ov_pilot || '')
-  }, [session, slotsCount])
+  }, [session?.id, sessionResultsKey, session?.fl_pilot, session?.ov_pilot, slotsCount])
+  const canEdit = editable ?? isAdmin
 
   function save(newSlots, newFl, newOv) {
     const res = {}
     newSlots.forEach((p,i) => { if (p) res[i+1] = p })
     onUpdate(res, newFl ?? localFl, newOv ?? localOv)
-  }
-
-  function toggleOvertakeWinner(pilot, checked) {
-    const winners = new Set(parseOvertakeWinners(localOv))
-    if (checked) winners.add(pilot)
-    else winners.delete(pilot)
-    setLocalOv([...winners].join(', '))
-  }
-
-  function applyOvertakeWinners() {
-    save(localSlots, localFl, localOv)
-    setOvOpen(false)
   }
 
   function dropOnSlot(toIdx) {
@@ -98,7 +87,7 @@ export default function DragResults({
   const used = new Set(localSlots.filter(Boolean))
 
   // ── READ-ONLY ──────────────────────────────────
-  if (!isAdmin) {
+  if (!canEdit) {
     return (
       <>
         <div className="section-label">{title}</div>
@@ -206,17 +195,14 @@ export default function DragResults({
           </div>
           {!isSprint && <div className="special-result">
             <span className="special-result-label">🚀 ПРОРИВ</span>
-            <div className="overtake-picker">
-              <button type="button" className="base-select overtake-picker-trigger" aria-expanded={ovOpen} onClick={()=>setOvOpen(open=>!open)}>
-                <span>{parseOvertakeWinners(localOv).join(' / ') || 'Обрати пілота'}</span><span aria-hidden="true">{ovOpen?'▲':'▼'}</span>
-              </button>
-              {ovOpen && <div className="overtake-picker-menu">
-                {driverOptions.map(p=><label key={p} className="overtake-picker-option">
-                  <input type="checkbox" checked={parseOvertakeWinners(localOv).includes(p)} onChange={e=>toggleOvertakeWinner(p,e.target.checked)} />{p}
-                </label>)}
-                <button type="button" className="overtake-picker-apply" onClick={applyOvertakeWinners}>Зберегти прорив</button>
-              </div>}
-            </div>
+            <select
+              className="base-select"
+              value={parseOvertakeWinners(localOv)[0] || ''}
+              onChange={e=>{setLocalOv(e.target.value);save(localSlots,localFl,e.target.value)}}
+            >
+              <option value="">—</option>
+              {driverOptions.map(p=><option key={p} value={p}>{p}</option>)}
+            </select>
           </div>}
         </div>
       )}
