@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { CANDIDATE_RULES, compareRaceMetrics, formatDemoPoints, rankEventResults, scoreRaceForecast } from './model.js'
 import { DEMO_EVENTS, DEMO_PLAYERS, DEMO_TEAMS, DRIVERS, getEventLeaderboard, getPlayerById, getSeasonData, getTeamById, sampleForecast } from './data.js'
 import './prototype.css'
+import ProfileFlow from './ProfileFlow.jsx'
+import { clearProfileRecord, loadProfileRecord } from './profileStorage.js'
 
 const SECTIONS = [
   { id: 'race', name: 'Гонка', glyph: '▱' },
@@ -12,8 +14,6 @@ const SECTIONS = [
 const STORAGE_KEY = 'set-up-fantasy-2027-prototype-v2'
 const ANTONELLI_IMAGE = '/prototype2027/kimi-antonelli-2026.jpg'
 const BLANK_HELMET_IMAGE = '/prototype2027/blank-racing-helmet.jpg'
-const LEGACY_PLAYERS = DEMO_PLAYERS.filter(player => !player.isSelf).map(player => ({ id: player.id, name: player.name, team: getTeamById(player.teamId).name }))
-const isValidF1Number = value => /^(?:[1-9]|[1-9][0-9])$/.test(String(value || '')) && Number(value) !== 17
 const START_FORECAST = ['d1','d2','d3','d4','d5','d6','d7','d8','d9','d10']
 const COLORS = ['#e86448','#c8d5dd','#e3b257','#56a59c','#8f75bb','#4d77a6','#cf7590','#f1ead8']
 const PATTERNS = ['arc','split','bolt','stripes']
@@ -29,7 +29,9 @@ function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     if (!saved || saved.version !== 2) return defaultState()
-    return { ...defaultState(), ...saved.data, user: { ...defaultState().user, ...(saved.data?.user || {}) } }
+    const restored = { ...defaultState(), ...saved.data, user: { ...defaultState().user, ...(saved.data?.user || {}), bannerImage: '' } }
+    if (['link', 'history', 'returning'].includes(restored.stage)) restored.stage = 'welcome'
+    return restored
   } catch {
     return defaultState()
   }
@@ -42,15 +44,6 @@ function Helmet({ className = '', imageSrc = '' }) {
 function Flag({ code }) {
   const flag = { BH: '🇧🇭', US: '🇺🇸', ES: '🇪🇸', CA: '🇨🇦' }[code] || '🏁'
   return <span aria-label={code} className="flag">{flag}</span>
-}
-
-function LeagueEmblem() {
-  return <svg className="league-emblem" viewBox="0 0 64 64" role="img" aria-label="Емблема СФ">
-    <polygon points="32,1 63,32 32,63 1,32" fill="#e64b4b" />
-    <polygon points="32,8 56,32 32,56 8,32" fill="#11171c" />
-    <text x="17" y="40" fill="#fff" fontSize="21" fontWeight="900" fontFamily="Arial, sans-serif">С</text>
-    <text x="36" y="40" fill="#f05252" fontSize="20" fontWeight="900" fontFamily="Arial, sans-serif">Ф</text>
-  </svg>
 }
 
 function Mark({ team }) {
@@ -89,8 +82,14 @@ export default function App() {
   const update = useCallback((patchOrFn) => {
     setState(current => typeof patchOrFn === 'function' ? patchOrFn(current) : { ...current, ...patchOrFn })
   }, [])
-  useEffect(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, data: state })) } catch { /* local demo storage only */ } }, [state])
-  useEffect(() => { if (state.role === 'existing' && state.stage === 'welcome') update({ stage: 'link' }) }, [state.role, state.stage, update])
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, data: state })) } catch { /* ProfileFlow reports IndexedDB save errors explicitly. */ } }, [state])
+  useEffect(() => {
+    let active = true
+    loadProfileRecord().then(({ profile }) => {
+      if (active && profile) setState(current => current.stage === 'welcome' ? ({ ...current, user: { ...current.user, name: profile.name || '', number: profile.number || '', bannerImage: '' }, historyChoice: profile.historyChoice ?? null, legacyPlayerId: profile.legacyPlayerId || null, stage: 'profile-ready' }) : current)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
 
   const notify = useCallback((message) => setToast(message), [])
   const activeEvent = DEMO_EVENTS.find(event => event.id === state.selectedEvent) || DEMO_EVENTS[0]
@@ -101,7 +100,6 @@ export default function App() {
   const scoredForecast = scoreRaceForecast(state.forecast, state.fastestLap, actualTopTen, actualFastest)
   const forecastComplete = state.forecast.every(Boolean)
   const deadlineLocked = state.demoMode === 'after-deadline' || state.forecastStatus === 'locked'
-  const myPlayer = { id: 'self', ...state.user, name: state.user.name }
   const mySeasonRow = season.players.find(row => row.id === 'self')
   const currentUserTeam = DEMO_TEAMS.find(team => team.id === state.teamId) || DEMO_TEAMS[0]
 
@@ -133,8 +131,14 @@ export default function App() {
     update(current => ({ ...current, forecastStatus: status, savedForecasts: { ...current.savedForecasts, [activeEvent.id]: snapshot } }))
     notify(confirm ? 'Прогноз підтверджено й зафіксовано для демосценарію.' : 'Чернетку збережено локально на цьому пристрої.')
   }
-  function resetDemo() {
+  async function resetDemo() {
     if (!window.confirm('Скинути весь локальний стан демонстрації? Це не впливає на справжні акаунти чи результати.')) return
+    try {
+      await clearProfileRecord()
+    } catch (error) {
+      notify(`Не вдалося очистити сховище профілю: ${error?.message || 'спробуйте ще раз.'}`)
+      return
+    }
     localStorage.removeItem(STORAGE_KEY)
     setState(defaultState())
     setHelmetHistory([]); setHelmetFuture([]); setAdminPreview(false); setConfirmDanger(false)
@@ -143,11 +147,10 @@ export default function App() {
 
   let body
   switch (state.stage) {
-    case 'welcome': body = <WelcomeScreen onContinue={() => update({ stage: 'link' })} />; break
-    case 'link': body = <LinkScreen onLinked={() => update({ linked: true, stage: 'history' })} />; break
-    case 'history': body = <HistoryScreen onChoose={hasPlayed => update({ historyChoice: hasPlayed, stage: hasPlayed ? 'returning' : 'profile' })} />; break
-    case 'returning': body = <ReturningScreen state={state} onBack={() => update({ stage: 'history' })} onChoose={player => update(current => ({ ...current, legacyPlayerId: player.id, teamId: getPlayerById(player.id).teamId, user: { ...current.user, name: player.name, number: '' }, stage: 'profile' }))} />; break
-    case 'profile': body = <ProfileScreen state={state} update={update} onSave={() => { update(current => ({ ...current, stage: 'race', section: 'race', claimedPastPlayers: current.legacyPlayerId ? [...new Set([...current.claimedPastPlayers, current.legacyPlayerId])] : current.claimedPastPlayers })); notify('Демо-профіль збережено локально.') }} onBack={() => update({ stage: state.legacyPlayerId ? 'returning' : 'history' })} />; break
+    case 'welcome': body = <ProfileFlow mode="login" state={state} update={update} onLogin={() => update({ stage: 'profile', historyChoice: null, legacyPlayerId: null })} />; break
+    case 'profile': body = <ProfileFlow mode="edit" state={state} update={update} />; break
+    case 'profile-ready': body = <ProfileFlow mode="ready" state={state} update={update} onEdit={() => update({ stage: 'profile' })} onEnterLeague={() => go('race', 'race')} />; break
+    case 'link': case 'history': case 'returning': body = <ProfileFlow mode="login" state={state} update={update} onLogin={() => update({ stage: 'profile', historyChoice: null, legacyPlayerId: null })} />; break
     case 'race': body = <RaceScreen {...{ state, activeEvent, eventIndex, forecastComplete, deadlineLocked, scoredForecast, update, go, setForecast, movePick, chooseDriver, saveForecast, notify }} />; break
     case 'forecast': body = <ForecastScreen {...{ state, activeEvent, eventIndex, deadlineLocked, scoredForecast, update, setForecast, movePick, chooseDriver, saveForecast, notify }} />; break
     case 'results': body = <ResultsScreen {...{ state, activeEvent, eventIndex, actualTopTen, actualFastest, resultFilter, setResultFilter, go }} />; break
@@ -159,9 +162,9 @@ export default function App() {
     default: body = <RaceScreen {...{ state, activeEvent, eventIndex, forecastComplete, deadlineLocked, scoredForecast, update, go, setForecast, movePick, chooseDriver, saveForecast, notify }} />
   }
 
-  const standalone = ['welcome', 'profile', 'link', 'history', 'returning'].includes(state.stage)
-  return <div className="app-shell">
-    <div className="demo-strip"><span className="demo-dot" /> <strong>ЛІГА ПРОГНОЗИСТІВ 2027</strong><span className="demo-separator">/</span> інтерактивний прототип <span className="demo-warn">ДЕМО · ЛОКАЛЬНІ СИНТЕТИЧНІ ДАНІ</span><button className="demo-reset" onClick={resetDemo}>Скинути демонстрацію</button></div>
+  const standalone = ['welcome', 'profile', 'profile-ready', 'link', 'history', 'returning'].includes(state.stage)
+  return <div className={`app-shell${standalone ? ' profile-flow-shell' : ''}`}>
+    {!standalone && <div className="demo-strip"><span className="demo-dot" /> <strong>ЛІГА ПРОГНОЗИСТІВ 2027</strong><span className="demo-separator">/</span> інтерактивний прототип <span className="demo-warn">ДЕМО · ЛОКАЛЬНІ СИНТЕТИЧНІ ДАНІ</span><button className="demo-reset" onClick={resetDemo}>Скинути демонстрацію</button></div>}
     {!standalone && <header className="topbar">
       <button className="brand" aria-label="На головну гонки" onClick={() => go('race')}><span className="brand-copy"><strong>ЛІГА ПРОГНОЗИСТІВ</strong><small>2027</small></span></button>
       <nav className="desktop-nav" aria-label="Основна навігація">{SECTIONS.map(item => <button key={item.id} className={`nav-item ${state.section === item.id ? 'active' : ''}`} onClick={() => go(item.id)}><span>{item.name}</span></button>)}</nav>
@@ -183,132 +186,11 @@ function DemoControls({ state, update, go }) {
   </div>
 }
 
-function WelcomeScreen({ onContinue }) {
-  return <section className="onboarding-shell">
-    <div className="onboarding-logo"><LeagueEmblem /><span>ЛІГА ПРОГНОЗИСТІВ</span><b>2027</b></div>
-    <div className="welcome-grid">
-      <div className="welcome-copy">
-        <Tag tone="accent">СЕЗОН 2027</Tag>
-        <h1>Ліга<br />Прогнозистів<br /><span>2027</span></h1>
-        <Button variant="primary" onClick={onContinue}>Підв’язати Telegram <span>↗</span></Button>
-        <p className="demo-login-note">Демонстраційний крок · реальної авторизації Telegram немає</p>
-      </div>
-      <div className="welcome-art">
-        <img className="hero-portrait" src={ANTONELLI_IMAGE} alt="Профільне фото гонщика у шоломі CALSMORE із закритим склом" fetchPriority="high" />
-      </div>
-    </div>
-  </section>
-}
-
-function LinkScreen({ onLinked }) {
-  return <section className="link-screen page-wrap">
-    <div className="page-eyebrow">КРОК 1 · ПОВТОРНЕ ПІДВ’ЯЗУВАННЯ</div>
-    <h1>Увійдіть через<br /><em>Telegram.</em></h1>
-    <p className="page-intro">Натисніть, щоб продовжити демонстраційний сценарій. Це не справжній вхід і не змінює Telegram-акаунт.</p>
-    <div className="link-card panel">
-      <h2>Підтвердити вхід · демо</h2>
-      <p>Після цього вкажете, чи грали в Лігу Прогнозистів раніше.</p>
-      <Button variant="primary" onClick={onLinked}>Продовжити <span>↗</span></Button>
-      <small>Реальна авторизація Telegram та зв’язування акаунтів не підключені.</small>
-    </div>
-  </section>
-}
-
-function HistoryScreen({ onChoose }) {
-  return <section className="history-screen page-wrap">
-    <div className="page-eyebrow">КРОК 2 · ПОПЕРЕДНІЙ СЕЗОН</div>
-    <h1>Ви вже грали Лігу<br /><em>Прогнозистів раніше?</em></h1>
-    <div className="history-choice">
-      <Button variant="primary" onClick={() => onChoose(true)}>Так, знайти мій профіль</Button>
-      <Button onClick={() => onChoose(false)}>Ні, створити новий</Button>
-    </div>
-    <p className="demo-login-note">Список повернення — синтетичні демо-записи, не імпорт минулорічних акаунтів.</p>
-  </section>
-}
-
-function ReturningScreen({ state, onChoose, onBack }) {
-  const available = LEGACY_PLAYERS.filter(player => !state.claimedPastPlayers.includes(player.id) && player.id !== state.legacyPlayerId)
-  return <section className="returning-screen page-wrap">
-    <button className="back-link" onClick={onBack}>← Назад</button>
-    <div className="page-eyebrow">КРОК 3 · ОБЕРІТЬ СЕБЕ</div>
-    <h1>Знайдіть своє<br /><em>ім’я з минулого сезону.</em></h1>
-    <p className="page-intro">У списку показано лише ім’я та команду. Обраний профіль зникне з локального демо-списку після завершення реєстрації.</p>
-    <div className="returning-list">
-      {available.length ? available.map(player => <button className="returning-player" key={player.id} onClick={() => onChoose(player)}>
-        <span><b>{player.name}</b><small>{player.team}</small></span><span aria-hidden="true">→</span>
-      </button>) : <p className="state-message">У демо-списку більше немає вільних профілів.</p>}
-    </div>
-    <p className="demo-login-note">Зайнятість синхронізується лише в цьому браузері; справжнє резервування потребує серверної перевірки.</p>
-  </section>
-}
-
-function ProfileScreen({ state, update, onSave, onBack }) {
-  const numberValue = String(state.user.number || '')
-  const numberOwner = DEMO_PLAYERS.find(player => !player.isSelf && player.id !== state.legacyPlayerId && String(player.number) === numberValue)
-  const numberValid = isValidF1Number(numberValue)
-  const [bannerName, setBannerName] = useState('')
-  const [imageError, setImageError] = useState('')
-
-  function readImage(file, target) {
-    if (!file) return
-    if (!file.type.startsWith('image/')) { setImageError('Оберіть файл зображення.'); return }
-    if (file.size > 2 * 1024 * 1024) { setImageError('Файл має бути меншим за 2 МБ.'); return }
-    const reader = new FileReader()
-    reader.onload = () => {
-      update(current => ({ ...current, user: { ...current.user, [target]: String(reader.result || '') } }))
-      setImageError('')
-    }
-    reader.onerror = () => setImageError('Не вдалося прочитати файл. Спробуйте інше зображення.')
-    reader.readAsDataURL(file)
-  }
-
-  return <section className="profile-setup page-wrap">
-    <button className="back-link" onClick={onBack}>← Назад</button>
-    <div className="page-eyebrow">КРОК 4 · ПРОФІЛЬ У ЛІЗІ</div>
-    <div className="profile-layout">
-      <div className="profile-form panel">
-        <label className="field-label">Ім’я або нікнейм
-          <input value={state.user.name} maxLength={32} onChange={event => update({ user: { ...state.user, name: event.target.value } })} placeholder="Введіть ім’я" autoComplete="nickname" />
-        </label>
-        <div className="number-field-wrap">
-          <label className="field-label">Номер сезону · 2–99 (крім 17)
-            <input inputMode="numeric" type="number" min="2" max="99" step="1" value={numberValue} onChange={event => {
-              const next = event.target.value
-              if (next === '' || (/^\d{1,2}$/.test(next) && Number(next) >= 2 && Number(next) <= 99)) update({ user: { ...state.user, number: next } })
-            }} aria-invalid={!numberValid || Boolean(numberOwner)} aria-describedby="number-status" placeholder="—" />
-          </label>
-          <Tag tone={numberOwner ? 'danger' : numberValid ? 'success' : ''}>{numberOwner ? 'ЗАЙНЯТИЙ' : numberValid ? 'ВІЛЬНИЙ У ДЕМО' : 'ОБЕРІТЬ НОМЕР'}</Tag>
-        </div>
-        <p id="number-status" className={`field-help ${numberOwner ? 'number-owner' : ''}`}>
-          {numberOwner ? `№${numberValue} вже обрав(ла) ${numberOwner.name} · ${getTeamById(numberOwner.teamId).name}. Оберіть інший номер.` : 'Оберіть номер Ф1 від 2 до 99, крім вилученого №17. Доступність у цьому прототипі перевіряється лише серед демоданих.'}
-        </p>
-        <label className="field-label upload-label">Банер профілю · необов’язково
-          <input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; setBannerName(file?.name || ''); readImage(file, 'bannerImage') }} />
-          <span className="upload-box">＋ <b>{bannerName || (state.user.bannerImage ? 'Зображення завантажено' : 'Завантажити власне зображення')}</b><small>Локально, до 2 МБ. Порожнім лишити можна.</small></span>
-        </label>
-        <label className="field-label upload-label">Зображення шолома · необов’язково
-          <input type="file" accept="image/*" onChange={event => readImage(event.target.files?.[0], 'helmetImage')} />
-          <span className="upload-box">＋ <b>{state.user.helmetImage ? 'Зображення шолома завантажено' : 'Завантажити власне зображення шолома'}</b><small>Без намальованих номерів і візерунків.</small></span>
-        </label>
-        {imageError && <p className="admin-error" role="alert">{imageError}</p>}
-        <Button variant="primary" onClick={onSave} disabled={!state.user.name.trim() || !numberValid || Boolean(numberOwner)}>Зберегти профіль</Button>
-      </div>
-      <div className="profile-preview panel">
-        <div className="preview-label">КАРТКА ГРАВЦЯ</div>
-        <div className="profile-banner">{state.user.bannerImage && <img src={state.user.bannerImage} alt="Завантажений банер профілю" />}</div>
-        <Helmet imageSrc={state.user.helmetImage} className="profile-helmet" />
-        <div className="preview-name">{state.user.name && <h2>{state.user.name}</h2>}</div>
-        {numberValid && <div className="preview-stats"><span><b>№{numberValue}</b> НОМЕР СЕЗОНУ</span></div>}
-        <button className="download-card" onClick={() => downloadPilotCard(state.user)}>↓ Завантажити картку</button>
-      </div>
-    </div>
-  </section>
-}
-
 function RaceScreen(props) {
   const { state, activeEvent, forecastComplete, deadlineLocked, scoredForecast, update, go } = props
   const nextIndex = Math.min(DEMO_EVENTS.indexOf(activeEvent) + 1, DEMO_EVENTS.length - 1)
   const team = DEMO_TEAMS.find(item => item.id === state.teamId) || DEMO_TEAMS[0]
+  const myPlayer = { id: 'self', ...state.user, name: state.user.name, isSelf: true }
   const currentScore = scoredForecast.rating
   return <div className="page-wrap race-page">
     <div className="race-heading"><div><div className="page-eyebrow">СЕЗОН 2027 · ДЕМОЕТАП {String(DEMO_EVENTS.indexOf(activeEvent)+1).padStart(2,'0')}</div><h1>{activeEvent.name}</h1><p>Оберіть пілотів і збережіть прогноз на етап.</p></div><button className="career-card" onClick={() => go('garage')}><div className="career-avatar"><Helmet imageSrc={state.user.helmetImage}/></div><span><small>МІЙ ПРОФІЛЬ</small><b>{state.user.name || '—'}</b><i>{state.user.number ? `№ ${state.user.number}` : 'Номер не обрано'}</i></span><b className="career-arrow">↗</b></button></div>
