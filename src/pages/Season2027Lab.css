@@ -66,3 +66,6 @@
 .lab-footer { margin-top:45px; padding-top:16px; border-top:1px solid rgba(255,255,255,.08); color:#77716b; font:700 8px 'Orbitron',sans-serif; letter-spacing:1.5px; text-align:center; }
 @media(max-width:800px) { .lab-three-candidates { grid-template-columns:1fr; } }
 @media(max-width:650px) { .lab-page { padding:72px 16px 30px; } .lab-candidates { grid-template-columns:1fr; } .lab-integrity-grid { grid-template-columns:1fr; } .lab-notice { padding:14px; } .lab-tabs button { flex:1 1 40%; } .lab-export-buttons button { flex:1 1 45%; } }
+.hall-history-unverified{display:flex;align-items:center;gap:16px;padding:20px 22px;border:1px solid #343a3e;border-left:3px solid #7a8284;background:#14191c;color:#edf0ee}
+.hall-history-unverified p{margin:5px 0 0;color:#aeb7b5;font-size:13px;line-height:1.5}
+.hall-history-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid #4a5154;border-radius:50%;color:#aeb7b5;font-size:22px}

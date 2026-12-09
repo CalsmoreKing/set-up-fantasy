@@ -111,18 +111,8 @@ export default function SeasonLandingPage() {
     .sort((a, b) => Number(b.base_pts) - Number(a.base_pts) || String(a.name).localeCompare(String(b.name), 'uk')),
   [players])
 
-  const constructorCup = useMemo(() => {
-    const totals = new Map()
-    for (const player of players) {
-      const team = String(player.team || '').trim()
-      if (!team || team === 'Без команди') continue
-      const entry = totals.get(team) || { team, points: 0, members: [] }
-      entry.points += Number(player.base_pts) || 0
-      entry.members.push(player.name)
-      totals.set(team, entry)
-    }
-    return [...totals.values()].sort((a, b) => b.points - a.points || a.team.localeCompare(b.team, 'uk'))
-  }, [players])
+  // Historical team assignments are not stored. Do not infer a 2026 team table from today's players.team.
+  const constructorCup = []
 
   const cards = highlightCards(highlights)
 
@@ -165,27 +155,9 @@ export default function SeasonLandingPage() {
             </div>
           </section>
 
-          <section className="hall-constructor-section" aria-label="Командний подіум сезону">
-            <div className="hall-constructor-list">
-              {constructorCup.slice(0, 3).map((constructor, index) => {
-                const meta = TEAM_META[constructor.team] || {}
-                return (
-                  <article aria-label={`Командне місце ${index + 1}: ${constructor.team}`} className={`hall-constructor-row hall-constructor-${index + 1}`} key={constructor.team}>
-                    {meta.logo ? (
-                      <img className="hall-constructor-logo" src={meta.logo} alt="" aria-hidden="true" />
-                    ) : (
-                      <span className="hall-constructor-glyph" style={{ '--constructor-color': meta.color || '#777' }}>{meta.glyph || '◆'}</span>
-                    )}
-                    <div className="hall-constructor-info">
-                      <strong>{meta.code ? `${meta.code} · ` : ''}{constructor.team}</strong>
-                      <span>{constructor.members.join(' + ')}</span>
-                    </div>
-                    <b className="hall-constructor-points">{formatPoints(constructor.points)} <small>PTS</small></b>
-                  </article>
-                )
-              })}
-              {!constructorCup.length && <p className="hall-empty">Командні результати ще не опубліковані.</p>}
-            </div>
+          <section className="hall-constructor-section hall-history-unverified" aria-label="Історичні склади 2026">
+            <div className="hall-history-mark" aria-hidden="true">—</div>
+            <div><strong>Командний підсумок 2026 не підтверджений</strong><p>Архівного складу на сезон 2026 немає. Поточну команду гравця не використано як історичне свідчення.</p></div>
           </section>
 
           <section className="hall-highlights" aria-label="Індивідуальні досягнення сезону">
@@ -204,12 +176,12 @@ export default function SeasonLandingPage() {
 
       <div className="hall-actions">
         <button className="hall-archive-button" onClick={() => navigate('/vote-2027')}>
-          <span>Кандидат регламенту гонок 2027 · командне голосування</span><b aria-hidden="true">↗</b>
+          <span>Рішення регламенту 2027 · архів</span><b aria-hidden="true">↗</b>
         </button>
       </div>
 
       <footer className="hall-footer">
-        <strong>Ліга прогнозистів 2027 скоро</strong>
+        <strong>Архів сезону 2026</strong>
       </footer>
     </main>
   )
