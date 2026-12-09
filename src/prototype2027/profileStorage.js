@@ -2,6 +2,8 @@ const DATABASE_NAME = 'set-up-fantasy-profile-demo'
 const DATABASE_VERSION = 1
 const PROFILE_KEY = 'current-profile'
 const BANNER_KEY = 'profile-banner'
+const HELMET_DESIGN_KEY = 'helmet-design'
+const HELMET_CREST_KEY = 'helmet-crest'
 
 function openDatabase() {
   if (!globalThis.indexedDB) return Promise.reject(new Error('У цьому браузері недоступне локальне сховище IndexedDB.'))
@@ -57,10 +59,48 @@ export async function clearProfileRecord() {
     return await new Promise((resolve, reject) => {
       const transaction = database.transaction(['profiles', 'assets'], 'readwrite')
       transaction.objectStore('profiles').delete(PROFILE_KEY)
-      transaction.objectStore('assets').delete(BANNER_KEY)
+      const assets = transaction.objectStore('assets')
+      assets.delete(BANNER_KEY)
+      assets.delete(HELMET_DESIGN_KEY)
+      assets.delete(HELMET_CREST_KEY)
       transaction.oncomplete = resolve
       transaction.onerror = () => reject(transaction.error || new Error('Не вдалося очистити локальний профіль.'))
       transaction.onabort = () => reject(transaction.error || new Error('Очищення профілю перервано.'))
+    })
+  } finally {
+    database.close()
+  }
+}
+
+export async function loadHelmetStudio() {
+  const database = await openDatabase()
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction('assets', 'readonly')
+      const assets = transaction.objectStore('assets')
+      const designRequest = assets.get(HELMET_DESIGN_KEY)
+      const crestRequest = assets.get(HELMET_CREST_KEY)
+      transaction.oncomplete = () => resolve({ design: designRequest.result?.design || null, crest: crestRequest.result?.blob || null })
+      transaction.onerror = () => reject(transaction.error || new Error('Не вдалося прочитати локальний дизайн шолома.'))
+      transaction.onabort = () => reject(transaction.error || new Error('Читання дизайну шолома перервано.'))
+    })
+  } finally {
+    database.close()
+  }
+}
+
+export async function saveHelmetStudio(design, crest) {
+  const database = await openDatabase()
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction('assets', 'readwrite')
+      const assets = transaction.objectStore('assets')
+      assets.put({ id: HELMET_DESIGN_KEY, design, updatedAt: new Date().toISOString() })
+      if (crest instanceof Blob) assets.put({ id: HELMET_CREST_KEY, blob: crest, type: crest.type })
+      else assets.delete(HELMET_CREST_KEY)
+      transaction.oncomplete = resolve
+      transaction.onerror = () => reject(transaction.error || new Error('Не вдалося зберегти дизайн шолома.'))
+      transaction.onabort = () => reject(transaction.error || new Error('Збереження дизайну шолома перервано.'))
     })
   } finally {
     database.close()

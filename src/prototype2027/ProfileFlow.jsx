@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import '@fontsource-variable/manrope/index.css'
 import './profile-flow.css'
 import { DEMO_PLAYERS, getTeamById } from './data.js'
 import { checkProfileNumber, chooseFreeProfileNumber, getProfileBannerCrop } from './profileModel.js'
 import { loadProfileRecord, saveProfileRecord } from './profileStorage.js'
+import { HelmetDesignPreview } from './HelmetStudio.jsx'
 
 const LEGACY_PLAYERS = DEMO_PLAYERS.filter(player => !player.isSelf).map(player => ({
   id: player.id,
@@ -15,6 +16,7 @@ const PROFILE_NUMBER_ROSTER = DEMO_PLAYERS.map(player => ({ ...player, team: get
 const MAX_BANNER_BYTES = 8 * 1024 * 1024
 const ALLOWED_BANNER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const PROFILE_FORM_ID = 'set-up-profile-form'
+const HELMET_PHOTO = '/prototype2027/kimi-antonelli-2026.jpg'
 
 function useLocalObjectURL(blob) {
   const [url, setUrl] = useState('')
@@ -39,8 +41,10 @@ function LoginScreen({ onLogin }) {
         <h1 id="pf-login-title">Ліга Прогнозистів</h1>
         <p>Сезон 2027</p>
       </div>
-      <div className="pf-login-image" aria-label="Зображення шолома ще не підготовлено">
-        <span>Зображення шолома<br />ще не підготовлено</span>
+      <div className="pf-login-image">
+        <div className="pf-login-gold-haze" aria-hidden="true" />
+        <img src={HELMET_PHOTO} alt="Шолом Calsmore на тлі гоночного кокпіта" />
+        <span className="pf-login-image-label">ЛІГА ПРОГНОЗИСТІВ <b>·</b> 2027</span>
       </div>
       <div className="pf-login-action">
         <button className="pf-button pf-button-primary pf-login-button" onClick={onLogin}>Увійти через Telegram</button>
@@ -50,7 +54,7 @@ function LoginScreen({ onLogin }) {
   </section>
 }
 
-function BannerCropper({ file, onApply, onCancel, onDelete, existingBanner }) {
+function BannerCropper({ file, onApply, onCancel, onDelete, existingBanner, onPreviewChange }) {
   const stageRef = useRef(null)
   const imageRef = useRef(null)
   const dragRef = useRef(null)
@@ -131,11 +135,18 @@ function BannerCropper({ file, onApply, onCancel, onDelete, existingBanner }) {
     }
   }
 
-  const imageStyle = imageSize && stageSize.width && stageSize.height ? {
+  const imageStyle = useMemo(() => imageSize && stageSize.width && stageSize.height ? {
     width: imageSize.width / imageSize.height >= stageSize.width / stageSize.height ? '100%' : 'auto',
     height: imageSize.width / imageSize.height >= stageSize.width / stageSize.height ? 'auto' : '100%',
-    transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px)) scale(${zoom})`,
-  } : undefined
+    left: `calc(50% + ${offset.x / stageSize.width * 100}%)`,
+    top: `calc(50% + ${offset.y / stageSize.height * 100}%)`,
+    transform: `translate(-50%, -50%) scale(${zoom})`,
+  } : undefined, [imageSize, stageSize, offset, zoom])
+  useEffect(() => {
+    if (!onPreviewChange) return
+    if (!imageStyle) { onPreviewChange(null); return }
+    onPreviewChange({ url: previewURL, style: imageStyle })
+  }, [imageStyle, onPreviewChange, previewURL])
 
   return <section className="pf-cropper" aria-label="Обрізання банера">
     <div className="pf-cropper-heading"><h3>Обріжте банер</h3><span>16:9</span></div>
@@ -156,13 +167,15 @@ function BannerCropper({ file, onApply, onCancel, onDelete, existingBanner }) {
   </section>
 }
 
-function ProfileCard({ name, number, bannerURL, compact = false }) {
+function ProfileCard({ name, number, bannerURL, cropPreview = null, helmetDesign = null, compact = false }) {
+  const displayBanner = cropPreview?.url || bannerURL
   return <article className={`pf-profile-card${compact ? ' pf-profile-card-compact' : ''}`} aria-label="Попередній перегляд профілю">
-    <div className={`pf-card-banner${bannerURL ? ' has-banner' : ''}`}>
-      {bannerURL ? <img src={bannerURL} alt="Банер профілю" /> : <span className="pf-card-banner-empty">Ліга Прогнозистів · 2027</span>}
+    <div className={`pf-card-banner${displayBanner ? ' has-banner' : ''}`}>
+      {displayBanner ? <img className={cropPreview ? 'is-crop-preview' : ''} src={displayBanner} alt={cropPreview ? 'Живий попередній перегляд кадрування банера' : 'Банер профілю'} style={cropPreview?.style} /> : <span className="pf-card-banner-empty">Ліга Прогнозистів · 2027</span>}
+      <div className="pf-banner-caption"><span>ЛІГА ПРОГНОЗИСТІВ <b>·</b> 2027</span><strong>{name.trim() || 'Ваше ім’я'}</strong><small>{number ? `№${number}` : 'НОМЕР'}</small></div>
     </div>
-    <div className="pf-card-body">
-      <div className="pf-helmet-empty" aria-label="Підготовлене зображення шолома відсутнє">Зображення шолома<br />буде додано окремо</div>
+      <div className="pf-card-body">
+      {helmetDesign ? <div className="pf-helmet-design-preview"><HelmetDesignPreview design={helmetDesign} /></div> : <div className="pf-helmet-empty" aria-label="Персонального дизайну шолома ще немає">Зображення шолома<br />буде додано окремо</div>}
       <div className="pf-card-identity">
         <h2>{name.trim() || 'Ваше ім’я'}</h2>
         <p>{number ? `№${number}` : 'Номер'}</p>
@@ -203,6 +216,7 @@ function ProfileEditor({ state, update }) {
   const [number, setNumber] = useState(state.user.number ? String(state.user.number) : '')
   const [banner, setBanner] = useState(null)
   const [cropFile, setCropFile] = useState(null)
+  const [cropPreview, setCropPreview] = useState(null)
   const [historyChoice, setHistoryChoice] = useState(state.historyChoice)
   const [legacyPlayerId, setLegacyPlayerId] = useState(state.legacyPlayerId || null)
   const [loading, setLoading] = useState(true)
@@ -210,6 +224,7 @@ function ProfileEditor({ state, update }) {
   const [error, setError] = useState('')
   const inputRef = useRef(null)
   const bannerURL = useLocalObjectURL(banner)
+  const onCropPreviewChange = useCallback(preview => setCropPreview(preview), [])
   const numberStatus = checkProfileNumber(number, PROFILE_NUMBER_ROSTER, legacyPlayerId)
   const selectedLegacy = LEGACY_PLAYERS.find(player => player.id === legacyPlayerId)
 
@@ -238,6 +253,7 @@ function ProfileEditor({ state, update }) {
       if (inputRef.current) inputRef.current.value = ''
       return
     }
+    setCropPreview(null)
     setCropFile(file)
   }
 
@@ -302,8 +318,8 @@ function ProfileEditor({ state, update }) {
           <input ref={inputRef} className="pf-file-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Вибрати JPEG, PNG або WebP банер" onChange={event => selectBanner(event.target.files?.[0])} />
           <button type="button" className="pf-button pf-file-button" onClick={() => inputRef.current?.click()}>{banner ? 'Замінити банер' : 'Додати банер'}</button>
           <p className="pf-help">JPEG, PNG або WebP · до 8 МБ · кадр 16:9</p>
-          {cropFile && <BannerCropper file={cropFile} existingBanner={Boolean(banner)} onApply={blob => { setBanner(blob); setCropFile(null); setError('') }} onCancel={() => { setCropFile(null); if (inputRef.current) inputRef.current.value = '' }} onDelete={() => { setBanner(null); setCropFile(null); setError(''); if (inputRef.current) inputRef.current.value = '' }} />}
-          {!cropFile && banner && <button type="button" className="pf-text-button" onClick={() => { setBanner(null); setError('') }}>Видалити банер</button>}
+          {cropFile && <BannerCropper file={cropFile} existingBanner={Boolean(banner)} onPreviewChange={onCropPreviewChange} onApply={blob => { setBanner(blob); setCropFile(null); setCropPreview(null); setError('') }} onCancel={() => { setCropFile(null); setCropPreview(null); if (inputRef.current) inputRef.current.value = '' }} onDelete={() => { setBanner(null); setCropFile(null); setCropPreview(null); setError(''); if (inputRef.current) inputRef.current.value = '' }} />}
+          {!cropFile && banner && <button type="button" className="pf-text-button" onClick={() => { setBanner(null); setCropPreview(null); setError('') }}>Видалити банер</button>}
         </div>
 
         <fieldset className="pf-history">
@@ -324,11 +340,11 @@ function ProfileEditor({ state, update }) {
 
       <aside className="pf-live-preview">
         <h2>Перегляд профілю</h2>
-        <ProfileCard name={name} number={number} bannerURL={bannerURL} compact />
+        <ProfileCard name={name} number={number} bannerURL={bannerURL} cropPreview={cropPreview} helmetDesign={state.user.helmetDesign} compact />
       </aside>
       <div className="pf-form-action">
         {error && <p className="pf-error" role="alert">{error}</p>}
-        <button type="submit" form={PROFILE_FORM_ID} className="pf-button pf-button-primary pf-save-button" disabled={saving}>{saving ? 'Збереження…' : 'Зберегти профіль'}</button>
+        <button type="submit" form={PROFILE_FORM_ID} className="pf-button pf-button-primary pf-save-button" disabled={saving || loading || Boolean(cropFile)}>{saving ? 'Збереження…' : 'Зберегти профіль'}</button>
         <p className="pf-help">Локальна демонстрація: профіль і банер зберігаються лише в цьому браузері. Це не резервує номер для інших людей.</p>
       </div>
     </div>
@@ -354,7 +370,7 @@ function ReadyProfile({ state, onEdit, onEnterLeague }) {
   return <section className="pf-ready" aria-labelledby="pf-ready-title">
     <header className="pf-page-heading"><BrandMark /><div><p>Сезон 2027</p><h1 id="pf-ready-title">Профіль збережено</h1></div></header>
     {error && <p className="pf-error" role="alert">{error}</p>}
-    <ProfileCard name={profile.name} number={profile.number} bannerURL={bannerURL} />
+    <ProfileCard name={profile.name} number={profile.number} bannerURL={bannerURL} helmetDesign={state.user.helmetDesign} />
     {confirmedTeam && <p className="pf-confirmed-team">Команда · {confirmedTeam.name}</p>}
     <p className="pf-ready-confirmation" role="status">Дані профілю збережено на цьому пристрої.</p>
     <div className="pf-ready-actions">

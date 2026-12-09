@@ -4,6 +4,9 @@ import { DEMO_EVENTS, DEMO_PLAYERS, DEMO_TEAMS, DRIVERS, getEventLeaderboard, ge
 import './prototype.css'
 import ProfileFlow from './ProfileFlow.jsx'
 import { clearProfileRecord, loadProfileRecord } from './profileStorage.js'
+import HelmetStudio from './HelmetStudio.jsx'
+import SiteTour, { TOUR_ROUTE } from './SiteTour.jsx'
+import './experience.css'
 
 const SECTIONS = [
   { id: 'race', name: 'Гонка', glyph: '▱' },
@@ -12,6 +15,7 @@ const SECTIONS = [
   { id: 'garage', name: 'Мій гараж', glyph: '◉' },
 ]
 const STORAGE_KEY = 'set-up-fantasy-2027-prototype-v2'
+const TOUR_STORAGE_KEY = 'set-up-fantasy-2027-first-tour-v1'
 const ANTONELLI_IMAGE = '/prototype2027/kimi-antonelli-2026.jpg'
 const BLANK_HELMET_IMAGE = '/prototype2027/blank-racing-helmet.jpg'
 const START_FORECAST = ['d1','d2','d3','d4','d5','d6','d7','d8','d9','d10']
@@ -78,10 +82,15 @@ export default function App() {
   const [helmetHistory, setHelmetHistory] = useState([])
   const [helmetFuture, setHelmetFuture] = useState([])
   const [adminPreview, setAdminPreview] = useState(false)
+  const [tourStep, setTourStep] = useState(null)
+  const [tourSeen, setTourSeen] = useState(() => { try { return localStorage.getItem(TOUR_STORAGE_KEY) === 'seen' } catch { return false } })
 
   const update = useCallback((patchOrFn) => {
     setState(current => typeof patchOrFn === 'function' ? patchOrFn(current) : { ...current, ...patchOrFn })
   }, [])
+  useEffect(() => {
+    if (state.stage === 'race' && !tourSeen && tourStep === null) setTourStep(0)
+  }, [state.stage, tourSeen, tourStep])
   useEffect(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, data: state })) } catch { /* ProfileFlow reports IndexedDB save errors explicitly. */ } }, [state])
   useEffect(() => {
     let active = true
@@ -140,9 +149,28 @@ export default function App() {
       return
     }
     localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(TOUR_STORAGE_KEY)
+    setTourSeen(false); setTourStep(null)
     setState(defaultState())
     setHelmetHistory([]); setHelmetFuture([]); setAdminPreview(false); setConfirmDanger(false)
     notify('Демо скинуто. Дані реальної системи не змінювались.')
+  }
+
+  function openTourStep(index) {
+    const route = TOUR_ROUTE[index]
+    if (route) go(route.section, route.stage)
+    setTourStep(index)
+  }
+  function startTour() { openTourStep(0) }
+  function finishTour() {
+    try { localStorage.setItem(TOUR_STORAGE_KEY, 'seen') } catch { /* the in-memory flag still prevents repeat prompts this visit */ }
+    setTourSeen(true)
+    setTourStep(null)
+  }
+  function advanceTour() {
+    if (tourStep === null) return
+    if (tourStep >= TOUR_ROUTE.length - 1) { finishTour(); return }
+    openTourStep(tourStep + 1)
   }
 
   let body
@@ -156,7 +184,7 @@ export default function App() {
     case 'results': body = <ResultsScreen {...{ state, activeEvent, eventIndex, actualTopTen, actualFastest, resultFilter, setResultFilter, go }} />; break
     case 'team': body = <TeamScreen {...{ state, update, teamNameDraft: state.teamNameDraft, go, notify }} />; break
     case 'championship': body = <ChampionshipScreen {...{ state, season, go, setState }} />; break
-    case 'garage': body = <GarageScreen {...{ state, update, helmetHistory, setHelmetHistory, helmetFuture, setHelmetFuture, go, notify, mySeasonRow, currentUserTeam }} />; break
+    case 'garage': body = <GarageScreen {...{ state, update, helmetHistory, setHelmetHistory, helmetFuture, setHelmetFuture, go, notify, mySeasonRow, currentUserTeam }} initialTab={tourStep === 4 ? 'design' : 'images'} />; break
     case 'reveal': body = <PresentationScreen state={state} update={update} notify={notify} />; break
     case 'admin': body = <AdminScreen {...{ state, update, adminPreview, setAdminPreview, confirmDanger, setConfirmDanger, notify, actualTopTen, actualFastest }} />; break
     default: body = <RaceScreen {...{ state, activeEvent, eventIndex, forecastComplete, deadlineLocked, scoredForecast, update, go, setForecast, movePick, chooseDriver, saveForecast, notify }} />
@@ -168,11 +196,13 @@ export default function App() {
     {!standalone && <header className="topbar">
       <button className="brand" aria-label="На головну гонки" onClick={() => go('race')}><span className="brand-copy"><strong>ЛІГА ПРОГНОЗИСТІВ</strong><small>2027</small></span></button>
       <nav className="desktop-nav" aria-label="Основна навігація">{SECTIONS.map(item => <button key={item.id} className={`nav-item ${state.section === item.id ? 'active' : ''}`} onClick={() => go(item.id)}><span>{item.name}</span></button>)}</nav>
-      <div className="header-right"><span className="header-season">СЕЗОН <b>2027</b></span><button className="profile-chip" onClick={() => go('garage')} aria-label="Відкрити мій гараж"><Helmet imageSrc={state.user.helmetImage} /><span>{state.user.name || 'Профіль'}</span>{state.user.number && <b className="profile-number">№{state.user.number}</b>}</button></div>
+      <div className="header-right"><button className="site-tour-link" type="button" onClick={startTour}>Путівник <span aria-hidden="true">↗</span></button><span className="header-season">СЕЗОН <b>2027</b></span><button className="profile-chip" onClick={() => go('garage')} aria-label="Відкрити мій гараж"><Helmet imageSrc={state.user.helmetImage} /><span>{state.user.name || 'Профіль'}</span>{state.user.number && <b className="profile-number">№{state.user.number}</b>}</button></div>
     </header>}
     {!standalone && <DemoControls state={state} update={update} go={go} />}
     <main className={`main-content ${standalone ? 'standalone' : ''}`}><ScreenBoundary key={state.stage} onRecover={() => update({ stage: 'welcome', section: 'race' })}>{body}</ScreenBoundary></main>
     {!standalone && <nav className="mobile-nav" aria-label="Основна навігація">{SECTIONS.map(item => <button key={item.id} className={state.section === item.id ? 'active' : ''} onClick={() => go(item.id)}><span className="mobile-glyph">{item.glyph}</span><span>{item.name}</span></button>)}<button className={state.stage === 'admin' ? 'active' : ''} onClick={() => go('admin', 'admin')}><span className="mobile-glyph">⌘</span><span>Адмін</span></button></nav>}
+    {!standalone && <button className="site-tour-launch" type="button" onClick={startTour} aria-label="Запустити путівник сайтом">? <span>Путівник</span></button>}
+    {tourStep !== null && <SiteTour step={tourStep} onNext={advanceTour} onSkip={finishTour} />}
     {!standalone && <footer className="site-footer"><span>ДЕМОНСТРАЦІЙНА СИСТЕМА · БЕЗ ПІДКЛЮЧЕННЯ ДО PRODUCTION</span><span>СИНТЕТИЧНА ДЕМОНСТРАЦІЯ · БЕЗ ПРОDUCTION-ДАНИХ</span></footer>}
     <Toast message={toast} onDismiss={() => setToast('')} />
   </div>
@@ -254,8 +284,9 @@ function ChampionshipScreen({state,season,go,setState}) {
   return <div className="page-wrap championship-page"><div className="page-eyebrow">СЕЗОН 2027 <span>·</span> ЧЕМПІОНАТ</div><div className="championship-heading"><div><h1>Дорога до <em>титулу.</em></h1><p>Кожен етап — твоя історія. Особисті й командні очки в одній таблиці.</p></div><Tag tone="accent">{season.players.reduce((sum,p)=>sum+p.eventCount,0)/Math.max(season.players.length,1)} ДЕМО-ЕТАПИ ЗАРАХОВАНО</Tag></div><section className="champ-leader panel"><div className="champ-leader-label"><span>ЛІДЕР ЧЕМПІОНАТУ</span><span>ПІСЛЯ 3 ДЕМО-ЕТАПІВ</span></div><div className="champ-leader-content"><div className="champ-rank">01</div><Helmet number={season.players[0]?.number} color={season.players[0]?.color} pattern={season.players[0]?.pattern} className="champ-helmet"/><div><small>ГРАВЕЦЬ ЛІГИ · {season.players[0]?.teamId?.toUpperCase()}</small><h2>{season.players[0]?.name}</h2><span>{season.players[0]?.events?.length||0} етапи · <b>{season.players[0]?.ratingTotal||0}</b> рейтингових балів</span></div><div className="champ-total"><b>{formatDemoPoints(season.players[0]?.championshipPoints||0)}</b><small>ОЧКИ ЧЕМПІОНАТУ</small></div></div><div className="champ-leader-footer"><span>МАКСИМУМ ЗА ЕТАП <b>25 очок чемпіонату*</b></span><span>*Кандидат системи нарахування · не затверджено</span></div></section><div className="championship-layout"><section className="champ-table-panel panel"><div className="champ-table-head"><div className="table-filter"><button className={tab==='drivers'?'active':''} onClick={()=>setTab('drivers')}>Пілоти</button><button className={tab==='teams'?'active':''} onClick={()=>setTab('teams')}>Команди</button></div><button className="small-link" onClick={()=>setArchive(!archive)}>{archive?'Сховати архів':'Архів сезонів'} ↗</button></div>{tab==='drivers'?<div className="table-scroll"><table className="standings-table"><thead><tr><th>ПОЗ</th><th>ПІЛОТ</th>{[1,2,3,4].map(index=><th key={index}>Э{index}</th>)}<th>РЕЙТИНГ</th><th>ЧЕМП.</th></tr></thead><tbody>{season.players.map(player=><tr key={player.id} className={`${player.id===selected?'selected-row':''} ${player.id==='self'?'self-row':''}`} onClick={()=>setSelected(player.id)}><td><b>{String(player.rank).padStart(2,'0')}{player.tied?'=':''}</b></td><td><div className="table-driver"><Helmet number={player.number} color={player.color} pattern={player.pattern}/><span><b>{player.name}</b><small>{player.id==='self'?'ЦЕ ТИ':getTeamById(player.teamId).name}</small></span></div></td>{DEMO_EVENTS.map(event=><td key={event.id}>{player.events.find(e=>e.eventId===event.id)?.place?`P${player.events.find(e=>e.eventId===event.id).place}`:'—'}</td>)}<td><b>{player.ratingTotal}</b></td><td><b>{formatDemoPoints(player.championshipPoints)}</b></td></tr>)}</tbody></table></div>:<div className="table-scroll"><table className="standings-table"><thead><tr><th>ПОЗ</th><th>КОМАНДА</th><th>ПІЛОТИ</th><th>РЕЙТИНГ</th><th>ЧЕМПІОНАТ</th></tr></thead><tbody>{season.teams.map((team,index)=><tr key={team.id}><td><b>{String(index+1).padStart(2,'0')}</b></td><td><span className="table-team"><Mark team={team}/><b>{team.name}</b></span></td><td>{team.members.length}</td><td>{team.ratingTotal}</td><td><b>{formatDemoPoints(team.championshipPoints)}</b></td></tr>)}</tbody></table></div>}<div className="champ-table-note">Рейтинг за прогнози та чемпіонатні очки показані окремо. Рейтингова нічиїх розв’язуємо за точними місцями, ±1, ±2, ±3 та кількістю пілотів у топ-10; сезонна шкала P15 — лише кандидат. Рівність тай-брейків ділить місце.</div>{archive&&<div className="archive-panel"><div className="page-eyebrow">АРХІВ · СИНТЕТИЧНИЙ ДЕМО</div><div className="archive-row"><span>2027 · Демосезон</span><b>{season.players[0]?.name}</b><Tag>У ПРОЦЕСІ</Tag></div><div className="archive-row"><span>2026 · Демонстраційний приклад</span><b>Архівний сезон</b><Tag>ДЕМО</Tag></div></div>}</section><aside className="champ-aside"><section className="selected-player panel"><div className="page-eyebrow">ОБРАНИЙ ПІЛОТ</div><div className="selected-player-id"><Helmet number={selectedPlayer.number} color={selectedPlayer.color} pattern={selectedPlayer.pattern}/><div><b>{selectedPlayer.name}</b><small>{selectedPlayer.isSelf?'ТВОЯ КАР’ЄРА':getTeamById(selectedPlayer.teamId).name}</small></div></div><div className="selected-player-stats"><span><b>{selectedPlayer.rank||'—'}</b> МІСЦЕ</span><span><b>{formatDemoPoints(selectedPlayer.championshipPoints)}</b> ЧЕМП.</span><span><b>{selectedPlayer.ratingTotal}</b> РЕЙТИНГ</span></div><div className="event-mini-list">{selectedPlayer.events.map((event,index)=><div key={event.eventId}><span>{DEMO_EVENTS.find(item=>item.id===event.eventId)?.name}</span><b>P{event.place}{event.tied?'=':''} · {formatDemoPoints(event.championshipPoints)} оч.</b></div>)}</div></section><section className="h2h-card panel"><div className="page-eyebrow">ОЧНЕ ПОРІВНЯННЯ</div><h3>Порівняй сезон.</h3><label>Суперник<select value={h2hOpponent} onChange={event=>setH2hOpponent(event.target.value)}>{season.players.filter(player=>player.id!=='self').map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select></label><div className="h2h-compare"><span>{selfPlayer?.name}<b>{formatDemoPoints(selfPlayer?.championshipPoints)}</b></span><i>ПРОТИ</i><span>{headToHead?.name}<b>{formatDemoPoints(headToHead?.championshipPoints)}</b></span></div></section></aside></div><div className="champ-rule-note"><b>Важливо.</b> Система 6/3/2/1/0, +2 за швидке коло, максимум 62, сезонна шкала P15 і тай-брейки — кандидат для демонстрації, не підтверджений регламент і не зміна статусу голосування.</div></div>
 }
 
-function GarageScreen({ state, update, go, notify, mySeasonRow, currentUserTeam }) {
-  const [profileTab, setProfileTab] = useState('images')
+function GarageScreen({ state, update, go, notify, mySeasonRow, currentUserTeam, initialTab = 'images' }) {
+  const [profileTab, setProfileTab] = useState(initialTab)
+  useEffect(() => { if (initialTab === 'design') setProfileTab('design') }, [initialTab])
   const [imageError, setImageError] = useState('')
   const user = state.user
 
@@ -276,8 +307,8 @@ function GarageScreen({ state, update, go, notify, mySeasonRow, currentUserTeam 
   return <div className="page-wrap garage-page">
     <div className="page-eyebrow">МІЙ ПРОФІЛЬ · СЕЗОН 2027</div>
     <div className="garage-heading"><div><h1>Профіль гравця</h1><p>Зображення можна додати самостійно або залишити порожніми.</p></div><div className="career-status"><span>МІСЦЕ В ДЕМОТАБЛИЦІ</span><b>{mySeasonRow?.rank ? `P${mySeasonRow.rank}` : '—'}</b><small>{formatDemoPoints(mySeasonRow?.championshipPoints || 0)} очок чемпіонату</small></div></div>
-    <div className="garage-tabs"><button className={profileTab==='images'?'active':''} onClick={()=>setProfileTab('images')}>Зображення</button><button className={profileTab==='profile'?'active':''} onClick={()=>setProfileTab('profile')}>Картка гравця</button><button className={profileTab==='team'?'active':''} onClick={()=>setProfileTab('team')}>Команда</button></div>
-    {profileTab==='images' ? <div className="image-settings-grid">
+    <div className="garage-tabs"><button className={profileTab==='design'?'active':''} onClick={()=>setProfileTab('design')}>Дизайн шолома</button><button className={profileTab==='images'?'active':''} onClick={()=>setProfileTab('images')}>Зображення</button><button className={profileTab==='profile'?'active':''} onClick={()=>setProfileTab('profile')}>Картка гравця</button><button className={profileTab==='team'?'active':''} onClick={()=>setProfileTab('team')}>Команда</button></div>
+    {profileTab==='design' ? <HelmetStudio user={user} update={update} notify={notify} /> : profileTab==='images' ? <div className="image-settings-grid">
       <section className="helmet-stage panel"><div className="stage-topline"><Tag>ЗРАЗОК ЗОБРАЖЕННЯ</Tag><span>ФОТО · НЕ МАЛЮНОК</span></div><Helmet imageSrc={user.helmetImage} className="garage-helmet-photo" /><div className="stage-ruler"><span>{user.helmetImage?'ЗАВАНТАЖЕНО ВАМИ':'НЕЙТРАЛЬНИЙ БІЛИЙ ШОЛОМ'}</span><span>№ {user.number || '—'}</span></div></section>
       <section className="editor-controls panel"><div className="page-eyebrow">ВАШІ ФАЙЛИ</div><h2>Завантажте власні зображення</h2><label className="field-label upload-label">Фото шолома<input type="file" accept="image/*" onChange={event=>loadLocalImage(event.target.files?.[0],'helmetImage')}/><span className="upload-box">＋ <b>{user.helmetImage?'Замінити фото шолома':'Обрати фото шолома'}</b><small>Необов’язково · до 2 МБ · без нанесення номерів або кольорів</small></span></label><label className="field-label upload-label">Банер картки<input type="file" accept="image/*" onChange={event=>loadLocalImage(event.target.files?.[0],'bannerImage')}/><span className="upload-box">＋ <b>{user.bannerImage?'Замінити банер':'Обрати банер'}</b><small>Необов’язково · до 2 МБ</small></span></label>{imageError&&<p className="admin-error" role="alert">{imageError}</p>}<Button onClick={()=>update({user:{...user,helmetImage:'',bannerImage:''}})}>Очистити мої зображення</Button><p className="editor-note">Зображення залишаються в localStorage цього браузера; на сервер їх не передаємо.</p></section>
       <section className="profile-pilot-card panel"><div className="profile-pilot-banner">{user.bannerImage&&<img src={user.bannerImage} alt="Ваш банер"/>}</div><Helmet imageSrc={user.helmetImage} className="pilot-card-helmet"/><span>ЛІГА ПРОГНОЗИСТІВ · 2027</span>{user.name&&<h2>{user.name}</h2>}{user.number&&<p>№{user.number}</p>}<Button variant="primary" onClick={()=>downloadPilotCard(user)}>↓ Завантажити картку</Button></section>
