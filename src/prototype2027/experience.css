@@ -1,100 +1,37 @@
-/* Focused visual layers for the first-run guide and local helmet concept studio. */
-.site-tour-link { min-height: 42px; padding: 8px 12px; border: 1px solid #4a4434; border-radius: 3px; background: linear-gradient(135deg, #28251f, #1b2021); color: #ead4a6; font-size: 13px; font-weight: 650; }
-.site-tour-link span { margin-left: 7px; color: #e3ad52; }
-.site-tour-launch { position: fixed; z-index: 39; right: max(22px, calc((100vw - 1240px) / 2)); bottom: 22px; min-height: 46px; display: inline-flex; align-items: center; gap: 9px; padding: 8px 15px; border: 1px solid rgba(224, 182, 99, .54); border-radius: 999px; background: rgba(25, 27, 27, .94); color: #f1ddb1; box-shadow: 0 8px 28px #0008, 0 0 22px rgba(215, 167, 79, .12); font-size: 14px; font-weight: 700; backdrop-filter: blur(12px); }
-.site-tour-launch:hover { border-color: #e5bf71; background: #302b20; }
-.site-tour-backdrop { position: fixed; z-index: 120; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(5, 8, 9, .69); backdrop-filter: blur(3px); }
-.site-tour-card { width: min(490px, 100%); padding: clamp(20px, 4vw, 32px); border: 1px solid rgba(223, 183, 105, .52); border-radius: 8px; background: radial-gradient(ellipse at 100% 0, rgba(173, 125, 53, .15), transparent 45%), linear-gradient(145deg, #202323, #141819); color: #f1f1ed; box-shadow: 0 24px 90px #000b, 0 0 46px rgba(197, 148, 63, .11); }
-.site-tour-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #c5a76c; font: 11px var(--font-mono); letter-spacing: .12em; }
-.site-tour-close { width: 42px; height: 42px; border: 1px solid #53534b; border-radius: 50%; background: #252827; color: #e6e4dc; font-size: 25px; line-height: 1; }
-.site-tour-progress { display: flex; gap: 6px; margin: 15px 0 28px; }
-.site-tour-progress i { height: 3px; flex: 1; border-radius: 2px; background: #3d4140; }
-.site-tour-progress i.is-current { background: #dcb15e; box-shadow: 0 0 12px rgba(220, 177, 94, .45); }
-.site-tour-label { margin: 0 0 8px; color: #d7b86f; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.site-tour-card h2 { margin: 0 0 12px; font-size: clamp(28px, 5vw, 38px); line-height: 1.1; letter-spacing: -.04em; }
-.site-tour-card > p:not(.site-tour-label) { margin: 0; color: #c2c7c5; font-size: 16px; line-height: 1.7; }
-.site-tour-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 26px; }
+.site-tour-link { min-height: 44px; padding: 8px 12px; border: 1px solid #465056; border-radius: 5px; background: transparent; color: #dbe0de; font-size: 14px; }
+.site-tour-link:hover { border-color: #e86448; color: #fff; }
+.site-tour-backdrop { position: fixed; z-index: 120; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(5, 8, 9, .72); }
+.site-tour-card { width: min(460px, 100%); padding: clamp(20px,4vw,30px); border: 1px solid #444b4d; border-radius: 8px; background: #1c2022; color: #f4f4f0; box-shadow: 0 20px 70px #0009; }
+.site-tour-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; color: #b5bcba; font-size: 14px; }
+.site-tour-close { width: 44px; height: 44px; border: 1px solid #505658; border-radius: 5px; background: #272c2e; color: #f0f1ed; font-size: 24px; }
+.site-tour-card h2 { margin: 0 0 10px; font-size: 30px; letter-spacing: -.04em; }
+.site-tour-card > p { margin: 0; color: #c4cac7; font-size: 16px; line-height: 1.55; }
+.site-tour-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; }
 .site-tour-actions .button { min-height: 48px; font-size: 15px; }
-.site-tour-skip { min-height: 48px; padding: 8px 11px; border: 0; background: transparent; color: #c4c5bf; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.site-tour-skip { min-height: 48px; padding: 8px 11px; border: 0; background: transparent; color: #d0d3d1; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 
-.helmet-studio { padding: clamp(16px, 3vw, 28px); border: 1px solid #35403f; border-radius: 6px; background: radial-gradient(ellipse at 15% 0, rgba(175, 130, 62, .08), transparent 42%), linear-gradient(145deg, rgba(25, 33, 35, .94), rgba(17, 22, 24, .96)); }
-.helmet-studio-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
-.helmet-studio-heading h2 { margin: 8px 0 6px; color: #f0f0eb; font-size: clamp(25px, 4vw, 38px); letter-spacing: -.045em; }
-.helmet-studio-heading p { margin: 0; color: #aeb7b7; font-size: 15px; }
-.helmet-studio-badge { flex: none; padding: 7px 9px; border: 1px solid #685537; color: #d9b774; font: 10px var(--font-mono); letter-spacing: .08em; }
-.helmet-studio-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(330px, .9fr); align-items: start; gap: 20px; }
-.helmet-studio-stage { position: sticky; top: 18px; min-width: 0; min-height: 430px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding: clamp(14px, 2.5vw, 24px); border: 1px solid #3a4240; border-radius: 5px; background: radial-gradient(ellipse at 52% 46%, #323128 0, #202524 43%, #151b1c 77%); }
-.helmet-studio-glow { position: absolute; inset: 8% 12% 12%; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, rgba(236, 188, 100, .31), rgba(174, 128, 55, .15) 31%, transparent 68%); filter: blur(20px); }
-.helmet-studio-stage-top { position: absolute; z-index: 2; top: 14px; left: 17px; right: 17px; display: flex; justify-content: space-between; gap: 10px; color: #b5a171; font: 10px var(--font-mono); letter-spacing: .12em; }
-.helmet-studio-stage-top span:last-child { color: #82908e; }
-.helmet-design-svg { position: relative; z-index: 1; display: block; width: 100%; max-height: 450px; overflow: visible; filter: drop-shadow(0 14px 22px rgba(0,0,0,.25)); }
-.helmet-stage-caption { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 11px; border-top: 1px solid rgba(190, 176, 140, .2); color: #aab4b1; font: 10px var(--font-mono); letter-spacing: .09em; }
-.helmet-stage-caption b { color: #f0e2c2; font: 700 13px Manrope, sans-serif; letter-spacing: .01em; text-align: right; }
-.helmet-stage-caption i { color: #d9ad5c; font-style: normal; }
-.helmet-studio-controls { display: grid; gap: 17px; min-width: 0; }
-.helmet-studio-section { padding: 15px; border: 1px solid #343e3e; border-radius: 4px; background: rgba(28, 34, 35, .88); }
-.helmet-section-label { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; color: #b8c0bd; font: 11px var(--font-mono); letter-spacing: .12em; }
-.helmet-section-label b { display: grid; width: 27px; height: 27px; place-items: center; border: 1px solid #795e34; color: #e2b65e; font-size: 11px; }
-.helmet-color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.helmet-color-control { display: grid; gap: 7px; color: #d3d8d5; font-size: 14px; }
-.helmet-color-input { min-width: 0; min-height: 47px; display: flex; align-items: center; gap: 9px; padding: 5px 9px; border: 1px solid #424b4a; border-radius: 3px; background: #171c1d; }
-.helmet-color-input input { width: 34px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
-.helmet-color-input input::-webkit-color-swatch-wrapper { padding: 0; }
-.helmet-color-input input::-webkit-color-swatch { border: 1px solid #767a75; border-radius: 2px; }
-.helmet-color-input code { color: #aab4b0; font-size: 11px; }
-.helmet-pattern-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-.helmet-pattern-options button { min-height: 47px; padding: 8px 7px; border: 1px solid #46504e; border-radius: 3px; background: #1a2021; color: #ced3d0; font-size: 13px; }
-.helmet-pattern-options button.is-active { border-color: #d9ad5c; background: linear-gradient(135deg, #3a3326, #252722); color: #f1d99f; box-shadow: inset 0 0 0 1px rgba(217,173,92,.12); }
-.helmet-team-inputs { display: grid; grid-template-columns: 1.3fr .7fr; gap: 9px; }
-.studio-field { min-width: 0; display: grid; gap: 7px; color: #cbd1ce; font-size: 14px; }
-.studio-field input { width: 100%; min-width: 0; min-height: 48px; padding: 9px 11px; border: 1px solid #46504e; border-radius: 3px; background: #151a1b; color: #f4f4ef; font-size: 15px; }
-.studio-field input::placeholder { color: #7e8987; }
-.helmet-crest-upload { min-height: 70px; display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 9px; border: 1px dashed #7c6843; border-radius: 3px; background: rgba(217, 173, 92, .035); cursor: pointer; }
-.helmet-crest-upload > span:last-of-type { display: grid; gap: 4px; }
-.helmet-crest-upload b { color: #e9dfc7; font-size: 14px; }
-.helmet-crest-upload small { color: #9ea9a5; font-size: 12px; }
-.helmet-crest-upload input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.helmet-crest-preview { width: 48px; height: 48px; flex: none; display: grid; place-items: center; overflow: hidden; border: 1px solid #71603f; border-radius: 4px; background: #242622; color: #dbb868; font-size: 23px; }
-.helmet-crest-preview img { width: 100%; height: 100%; object-fit: contain; }
-.helmet-crest-remove { justify-self: start; min-height: 42px; margin-top: 4px; padding: 7px 2px; border: 0; background: transparent; color: #dfaaa2; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-.helmet-studio-error { margin: 9px 0 0; color: #ffa69d; font-size: 13px; line-height: 1.5; }
-.helmet-studio-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
-.helmet-studio-actions .button { min-height: 48px; font-size: 14px; }
-.helmet-studio-note { margin: -5px 0 0; color: #a5adaa; font-size: 13px; line-height: 1.55; }
-
-.race-hero-visual::after { position: absolute; inset: 0; content: ""; pointer-events: none; background: radial-gradient(ellipse at 57% 48%, rgba(232, 186, 97, .25), transparent 54%), linear-gradient(90deg, rgba(176, 125, 48, .08), transparent 70%); mix-blend-mode: screen; }
-.race-hero-visual .event-portrait { filter: brightness(.68) saturate(.88) contrast(1.04); }
-
-@media (max-width: 900px) {
-  .site-tour-link { display: none; }
-  .helmet-studio-grid { grid-template-columns: minmax(0, 1fr); }
-  .helmet-studio-stage { position: relative; top: auto; min-height: 360px; }
-  .helmet-design-svg { max-height: 390px; }
-}
+.topbar, .main-content, .page-wrap, .race-content-grid, .race-standings, .championship-layout, .champ-table-panel { min-width: 0; }
+.desktop-nav .nav-item { min-height: 48px; padding-inline: 12px; font-size: 15px; }
+.table-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.leaderboard, .standings-table, .results-table { max-width: none; }
+.helmet-fallback { width: 38px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #596266; border-radius: 50%; background: #22292d; color: #f2f2ed; font: 700 12px Manrope,sans-serif; }
+.player-helmet-design { width: 42px; height: 36px; flex: none; }
+.career-avatar .player-helmet-design { width: 48px; height: 44px; }
+.champ-leader-content .player-helmet-design { width: 90px; height: 80px; }
 @media (max-width: 680px) {
-  .site-tour-launch { right: 12px; bottom: 88px; min-height: 45px; padding: 8px 13px; font-size: 13px; }
-  .site-tour-backdrop { align-items: end; padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); }
-  .site-tour-card { max-height: min(80svh, 600px); overflow-y: auto; padding: 19px; border-radius: 8px 8px 4px 4px; }
-  .site-tour-progress { margin: 11px 0 20px; }
-  .site-tour-card h2 { font-size: 29px; }
-  .site-tour-card > p:not(.site-tour-label) { font-size: 15px; }
-  .site-tour-actions { margin-top: 18px; }
-  .site-tour-skip { font-size: 13px; }
-  .helmet-studio { padding: 13px; }
-  .helmet-studio-heading { align-items: flex-start; flex-direction: column; gap: 10px; margin-bottom: 16px; }
-  .helmet-studio-heading h2 { font-size: 29px; }
-  .helmet-studio-heading p { font-size: 14px; }
-  .helmet-studio-stage { min-height: 290px; padding: 13px; }
-  .helmet-studio-stage-top { top: 10px; left: 12px; right: 12px; font-size: 9px; }
-  .helmet-design-svg { max-height: 320px; }
-  .helmet-studio-controls { gap: 11px; }
-  .helmet-studio-section { padding: 12px; }
-  .helmet-team-inputs { grid-template-columns: 1fr 1fr; }
-  .helmet-studio-actions { display: grid; grid-template-columns: 1fr; }
-  .helmet-studio-actions .button { width: 100%; }
-  .helmet-studio-note { font-size: 12px; }
+  .topbar { min-height: 58px; }
+  .header-right { gap: 8px; }
+  .header-season { display: none; }
+  .profile-chip { display: none; }
+  .site-tour-link { min-height: 44px; font-size: 14px; }
+  .main-content, .page-wrap { min-width: 0; max-width: 100%; }
+  .race-standings, .champ-table-panel { min-width: 0; overflow: hidden; }
+  .table-scroll { width: 100%; max-width: 100%; overflow-x: auto; }
+  .mobile-nav { min-height: 62px; gap: 2px; }
+  .mobile-nav button { min-height: 50px; font-size: 12px; padding: 5px 2px; }
+  .mobile-glyph { font-size: 17px; }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .site-tour-backdrop *, .site-tour-backdrop *::before, .site-tour-backdrop *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
-  .pf-login-image::before { animation: none !important; }
+  .site-tour-backdrop *, .site-tour-backdrop *::before, .site-tour-backdrop *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
